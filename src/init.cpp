@@ -8,6 +8,7 @@
 #endif
 
 #include <init.h>
+#include <mw/common/Logger.h>
 
 #include <addrman.h>
 #include <amount.h>
@@ -568,6 +569,10 @@ void SetupServerArgs(NodeContext& node)
     argsman.AddArg("-whitelistrelay", strprintf("Add 'relay' permission to whitelisted inbound peers with default permissions. This will accept relayed transactions even when not relaying transactions (default: %d)", DEFAULT_WHITELISTRELAY), ArgsManager::ALLOW_ANY, OptionsCategory::NODE_RELAY);
 
 
+    argsman.AddArg("-pepereg-pegout-maturity=<n>", "Laboratory pegout maturity measurement: 6 or 15 (default 6)", ArgsManager::ALLOW_ANY, OptionsCategory::DEBUG_TEST);
+    argsman.AddArg("-pepereg-mweb-crashseed=<hex>", "Laboratory-only deterministic dbcrashratio seed (32 bytes)", ArgsManager::ALLOW_ANY, OptionsCategory::DEBUG_TEST);
+    argsman.AddArg("-pepereg-mweb-crashpoint=<name>", "Laboratory-only external-kill stop point", ArgsManager::ALLOW_ANY, OptionsCategory::DEBUG_TEST);
+    argsman.AddArg("-pepereg-mweb-crashheight=<n>", "Height for laboratory external-kill stop point", ArgsManager::ALLOW_ANY, OptionsCategory::DEBUG_TEST);
     argsman.AddArg("-blockmaxweight=<n>", strprintf("Set maximum BIP141 block weight (default: %d)", DEFAULT_BLOCK_MAX_WEIGHT), ArgsManager::ALLOW_ANY, OptionsCategory::BLOCK_CREATION);
     argsman.AddArg("-blockmintxfee=<amt>", strprintf("Set lowest fee rate (in %s/kB) for transactions to be included in block creation. (default: %s)", CURRENCY_UNIT, FormatMoney(DEFAULT_BLOCK_MIN_TX_FEE)), ArgsManager::ALLOW_ANY, OptionsCategory::BLOCK_CREATION);
     argsman.AddArg("-blockversion=<n>", "Override block version to test forking scenarios", ArgsManager::ALLOW_ANY | ArgsManager::DEBUG_ONLY, OptionsCategory::BLOCK_CREATION);
@@ -579,7 +584,8 @@ void SetupServerArgs(NodeContext& node)
     argsman.AddArg("-rpccookiefile=<loc>", "Location of the auth cookie. Relative paths will be prefixed by a net-specific datadir location. (default: data dir)", ArgsManager::ALLOW_ANY, OptionsCategory::RPC);
     argsman.AddArg("-rpcpassword=<pw>", "Password for JSON-RPC connections", ArgsManager::ALLOW_ANY | ArgsManager::SENSITIVE, OptionsCategory::RPC);
     argsman.AddArg("-rpcport=<port>", strprintf("Listen for JSON-RPC connections on <port> (default: %u, testnet: %u, signet: %u, regtest: %u)", defaultBaseParams->RPCPort(), testnetBaseParams->RPCPort(), signetBaseParams->RPCPort(), regtestBaseParams->RPCPort()), ArgsManager::ALLOW_ANY | ArgsManager::NETWORK_ONLY, OptionsCategory::RPC);
-    argsman.AddArg("-rpcserialversion", strprintf("Sets the serialization of raw transaction or block hex returned in non-verbose mode, non-segwit(0) or segwit(1) (default: %d)", DEFAULT_RPC_SERIALIZE_VERSION), ArgsManager::ALLOW_ANY, OptionsCategory::RPC);
+    argsman.AddArg("-rpcnamecoinapi", "Use Namecoin-compatible AuxPoW target key (default: 0)", ArgsManager::ALLOW_ANY, OptionsCategory::RPC);
+    argsman.AddArg("-rpcserialversion", strprintf("Sets the serialization of raw transaction or block hex returned in non-verbose mode, non-segwit(0), segwit(1), pepereg-only MWEB(2); pepereg defaults to 2, other networks to %d", DEFAULT_RPC_SERIALIZE_VERSION), ArgsManager::ALLOW_ANY, OptionsCategory::RPC);
     argsman.AddArg("-rpcservertimeout=<n>", strprintf("Timeout during HTTP requests (default: %d)", DEFAULT_HTTP_SERVER_TIMEOUT), ArgsManager::ALLOW_ANY | ArgsManager::DEBUG_ONLY, OptionsCategory::RPC);
     argsman.AddArg("-rpcthreads=<n>", strprintf("Set the number of threads to service RPC calls (default: %d)", DEFAULT_HTTP_THREADS), ArgsManager::ALLOW_ANY, OptionsCategory::RPC);
     argsman.AddArg("-rpcuser=<user>", "Username for JSON-RPC connections", ArgsManager::ALLOW_ANY | ArgsManager::SENSITIVE, OptionsCategory::RPC);
@@ -877,6 +883,7 @@ void InitParameterInteraction(ArgsManager& args)
  */
 void InitLogging(const ArgsManager& args)
 {
+    LoggerAPI::Initialize([](const std::string& text) { LogPrintf("%s", text.c_str()); });
     LogInstance().m_print_to_file = !args.IsArgNegated("-debuglogfile");
     LogInstance().m_file_path = AbsPathForConfigVal(args.GetArg("-debuglogfile", DEFAULT_DEBUGLOGFILE));
     LogInstance().m_print_to_console = args.GetBoolArg("-printtoconsole", !args.GetBoolArg("-daemon", false));
@@ -974,6 +981,43 @@ bool AppInitParameterInteraction(const ArgsManager& args)
     // specified in default section of config file, but not overridden
     // on the command line or in this network's section of the config file.
     std::string network = args.GetChainName();
+    try { CheckPepecoinConsensusFlags(chainparams.GetConsensus()); }
+    catch (const std::exception& error) { return InitError(Untranslated(error.what())); }
+    if (network == CBaseChainParams::PEPEREG) {
+        if (!args.GetBoolArg("-pepereg", false) || args.GetBoolArg("-dnsseed", true) ||
+            args.GetBoolArg("-discover", true) || args.GetBoolArg("-listenonion", true) ||
+            args.GetBoolArg("-upnp", false) || !args.GetArgs("-seednode").empty() ||
+            !args.GetArgs("-proxy").empty() || !args.GetArgs("-onion").empty() ||
+            args.GetArgs("-connect").empty())
+            return InitError(_("pepereg requires explicit -pepereg -dnsseed=0 -discover=0 -listenonion=0 -connect=0 (or numeric loopback peers), no seeds/proxies/UPnP."));
+        for (const auto& option : {"-connect", "-addnode", "-bind", "-whitebind", "-rpcbind"}) {
+            for (const auto& endpoint : args.GetArgs(option)) {
+                if (std::string(option) == "-connect" && endpoint == "0") continue;
+                const auto address = LookupNumeric(endpoint, chainparams.GetDefaultPort());
+                const auto ip = address.ToStringIP();
+                if (ip != "::1" && ip.rfind("127.", 0) != 0)
+                    return InitError(_("pepereg permits numeric loopback endpoints only."));
+            }
+        }
+        for (const auto& allow : args.GetArgs("-rpcallowip")) {
+            if ((allow != "127.0.0.1" && allow != "::1") || args.GetArgs("-rpcbind").empty())
+                return InitError(_("pepereg RPC allow-list requires a loopback host and explicit loopback -rpcbind."));
+        }
+        if (args.GetBoolArg("-listen", true) && args.GetArgs("-bind").empty())
+            return InitError(_("pepereg listening requires an explicit loopback -bind."));
+    }
+
+    if (args.IsArgSet("-pepereg-pegout-maturity") && network != CBaseChainParams::PEPEREG) return InitError(_("Pegout maturity override is pepereg-only"));
+    if ((args.IsArgSet("-pepereg-mweb-crashpoint") || args.IsArgSet("-pepereg-mweb-crashheight") || args.IsArgSet("-pepereg-mweb-crashseed")) && network != CBaseChainParams::PEPEREG) return InitError(_("MWEB crash points are pepereg-only"));
+    if (args.IsArgSet("-pepereg-mweb-crashseed") &&
+        (args.GetArg("-pepereg-mweb-crashseed", "").size() != 64 || !IsHex(args.GetArg("-pepereg-mweb-crashseed", ""))))
+        return InitError(_("MWEB crash seed must be 32 bytes of hex"));
+    if (network == CBaseChainParams::PEPELAB &&
+        (args.GetArgs("-connect") != std::vector<std::string>{"0"} ||
+         args.GetBoolArg("-listen", true) || args.GetBoolArg("-dnsseed", true) ||
+         !args.GetArgs("-addnode").empty() || !args.GetArgs("-seednode").empty())) {
+        return InitError(_("pepelab is offline-only: require -connect=0 -listen=0 -dnsseed=0 and no added peers."));
+    }
     if (network == CBaseChainParams::SIGNET) {
         // Dogecoin: Signet requires a challenge, but we can't halt when constructing the chainparams as they're constructed even if not used.
         if (!args.IsArgSet("-signetchallenge")) {
@@ -1217,7 +1261,7 @@ bool AppInitParameterInteraction(const ArgsManager& args)
     if (args.GetArg("-rpcserialversion", DEFAULT_RPC_SERIALIZE_VERSION) < 0)
         return InitError(Untranslated("rpcserialversion must be non-negative."));
 
-    if (args.GetArg("-rpcserialversion", DEFAULT_RPC_SERIALIZE_VERSION) > 1)
+    if (args.GetArg("-rpcserialversion", DEFAULT_RPC_SERIALIZE_VERSION) > (network == CBaseChainParams::PEPEREG || network == CBaseChainParams::PEPETEST ? 2 : 1))
         return InitError(Untranslated("Unknown rpcserialversion requested."));
 
     nMaxTipAge = args.GetArg("-maxtipage", DEFAULT_MAX_TIP_AGE);
@@ -1396,7 +1440,7 @@ bool AppInitMain(const util::Ref& context, NodeContext& node, interfaces::BlockA
         if (!AppInitServers(context, node))
             return InitError(_("Unable to start HTTP server. See debug log for details."));
     }
-    
+
 #if defined(USE_SSE2)
     std::string sse2detect = scrypt_detect_sse2();
     LogPrintf("%s\n", sse2detect);
@@ -1868,6 +1912,12 @@ bool AppInitMain(const util::Ref& context, NodeContext& node, interfaces::BlockA
         // Advertise witness capabilities.
         // The option to not set NODE_WITNESS is only used in the tests and should be removed.
         nLocalServices = ServiceFlags(nLocalServices | NODE_WITNESS);
+    }
+
+    if (chainparams.IsMWEBNetwork()) {
+        // Transport support is independent of Segwit activation. Legacy witness
+        // serialization is supported; witness consensus remains disabled here.
+        nLocalServices = ServiceFlags(nLocalServices | NODE_WITNESS | NODE_MWEB);
     }
 
     // ********************************************************* Step 11: import blocks

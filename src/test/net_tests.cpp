@@ -83,6 +83,10 @@ static CDataStream AddrmanToStream(CAddrManSerializationMock& _addrman)
     return CDataStream(vchData, SER_DISK, CLIENT_VERSION);
 }
 
+#ifndef WIN32
+#include <net/if.h>
+#endif
+
 BOOST_FIXTURE_TEST_SUITE(net_tests, BasicTestingSetup)
 
 BOOST_AUTO_TEST_CASE(cnode_listen_port)
@@ -300,7 +304,15 @@ BOOST_AUTO_TEST_CASE(cnetaddr_basic)
     BOOST_REQUIRE(addr.IsIPv6());
     BOOST_CHECK(!addr.IsBindAny());
     const std::string addr_str{addr.ToString()};
-    BOOST_CHECK(addr_str == scoped_addr || addr_str == "fe80:0:0:0:0:0:0:1");
+    bool scope_matches = addr_str == scoped_addr || addr_str == "fe80:0:0:0:0:0:0:1";
+#ifndef WIN32
+    // getnameinfo may render an existing interface's name instead of its index.
+    if (addr_str.find(link_local + "%") == 0) {
+        const std::string zone = addr_str.substr(link_local.size() + 1);
+        scope_matches |= if_nametoindex(zone.c_str()) == 32;
+    }
+#endif
+    BOOST_CHECK_MESSAGE(scope_matches, "Unexpected scoped IPv6 rendering: " << addr_str);
     // The fallback case "fe80:0:0:0:0:0:0:1" is needed for macOS 10.14/10.15 and (probably) later.
     // Test that the delimiter "%" and default zone id of 0 can be omitted for the default scope.
     BOOST_REQUIRE(LookupHost(link_local + "%0", addr, false));
@@ -767,6 +779,31 @@ BOOST_AUTO_TEST_CASE(PoissonNextSend)
     BOOST_CHECK_EQUAL(poisson, poisson_chrono.count());
 
     g_mock_deterministic_tests = false;
+}
+
+BOOST_AUTO_TEST_CASE(pepereg_mweb_service_selection)
+{
+    struct Reset { ~Reset() { SetServiceFlagsMWEBActive(false); SetServiceFlagsIBDCache(false); } } reset;
+    for (bool ibd_done : {false, true}) {
+        SetServiceFlagsIBDCache(ibd_done);
+        const auto legacy = ServiceFlags((ibd_done ? NODE_NETWORK_LIMITED : NODE_NETWORK) | NODE_WITNESS);
+        const auto capable = ServiceFlags(legacy | NODE_MWEB);
+        SetServiceFlagsMWEBActive(false);
+        BOOST_CHECK(HasAllDesirableServiceFlags(legacy));
+        SetServiceFlagsMWEBActive(true);
+        BOOST_CHECK(!HasAllDesirableServiceFlags(legacy));
+        BOOST_CHECK(HasAllDesirableServiceFlags(capable));
+        for (auto type : {ConnectionType::INBOUND, ConnectionType::MANUAL, ConnectionType::FEELER,
+                          ConnectionType::OUTBOUND_FULL_RELAY, ConnectionType::BLOCK_RELAY, ConnectionType::ADDR_FETCH}) {
+            CNode node(0, capable, 0, INVALID_SOCKET, CAddress{}, 0, 0, CAddress{}, std::string{}, type);
+            bool automatic = type == ConnectionType::OUTBOUND_FULL_RELAY || type == ConnectionType::BLOCK_RELAY || type == ConnectionType::ADDR_FETCH;
+            BOOST_CHECK_EQUAL(node.ExpectServicesFromConn(), automatic);
+            BOOST_CHECK_EQUAL(node.ExpectServicesFromConn() && !HasAllDesirableServiceFlags(legacy), automatic);
+            BOOST_CHECK(!(node.ExpectServicesFromConn() && !HasAllDesirableServiceFlags(capable)));
+        }
+        SetServiceFlagsMWEBActive(false); // e.g. a reorg below activation
+        BOOST_CHECK(HasAllDesirableServiceFlags(legacy));
+    }
 }
 
 BOOST_AUTO_TEST_SUITE_END()

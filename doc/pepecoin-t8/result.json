@@ -1,0 +1,170 @@
+{
+  "R": {
+    "rpc_presence": {
+      "createauxblock": {
+        "result": null,
+        "error": {
+          "code": -1,
+          "message": "getauxblock method is not yet available"
+        }
+      },
+      "submitauxblock": {
+        "result": null,
+        "error": {
+          "code": -1,
+          "message": "getauxblock method is not yet available"
+        }
+      },
+      "getauxblock": {
+        "result": null,
+        "error": {
+          "code": -12,
+          "message": "Error: Keypool ran out, please call keypoolrefill first"
+        }
+      }
+    },
+    "generate": {
+      "result": [
+        "a28d934b0e7d652ebe9bc833d72bfd718059ab4b34c933fee99207e7e920ebfe",
+        "3acd511b1b807c32aa5f1c2218bd3951d9201ab973a965b7f45abf36ceb2f090",
+        "a289a85454ad3280290d819eba070b4f5bc8c4f55040850d5460c12b8106f3db",
+        "59e4313101599c4fed5438625bfe8a9c3618d73416a62924baa5ac45b0dcb4e0",
+        "89ffad358583b2a196c0e88815f689d4eba3f513785d6c007ae40ae7bf7d2cf4",
+        "3110443791b8ae1a7b2454ef555a4c9c2d2aa5ceb58b4b3386d4792a10a804a3",
+        "1ad945e20333521dfb8dc250f7df246a7e88561b4c72d3b8c203536911207b8e",
+        "85c18c12b9f61ded830ef696b16621aa9b02232ed0ee2e745ec36a89944c35d1",
+        "20b306ec4b5d0f0f381442b5d6b46ec02d3488c6b285430aa45e815597d609fd",
+        "bd6ff17b002ae136f5e417add5f4535cbee06e5ef2bfb565098336e8df5f749d",
+        "089c5f73f140b04065ecee1064d35f5c14a75a7f7327e5046b70733604bfb32c",
+        "51ee0f02696c2b87cb5ae7b93bd4861a696124dfa3bff541fc37706184356dcc",
+        "d862f98f8990d4d3e4552206652d949617421de0f891513eb0797081e1238871",
+        "f19dde25f6579abb29c3a974cf96165ceecbfce459fee3f72192a6e6fe11c2f6",
+        "5e32dd4c3c398e202edb616202a6e09cc8334e21cb8b7dc135210eee6600f817",
+        "05e42511527817c4a99debaef03c766a8c442c20e4030742646cab4620c2e108",
+        "b7052254c9ef28558ce5603151f81246c1ba31e4f23302777fe29277708d0eae",
+        "f9cee0b987ce74a73a5773139568e0fe783d81cf2746c28f94d75a96f42db57f",
+        "a68fa051c5cb22f7c12c2cc0a3fd8087d5419b597f4985ed51c3d54e8d42c57c",
+        "14c4987e37477a00aad29de77b09b91fa2bb11267752612a90cf1e265b306efa",
+        "9a6c5f772fa7f6afca79f0a43b814f7362268c59df5e4b64f590bc8b447c8de3",
+        "749ab08ee8038389fc27b1acd054f1f238c98e0efb524215a604f5a282bc54e2",
+        "26db2b31fb0348a86dcc71243aebe0a224e89d86cba9e7eda58a3f6b7ffccb23",
+        "f9723857eca0f8e68a3f0bdab6d2dd8eec4c3975424087c9e5f44188d439d80b",
+        "bb7b06a44b3f5f07e81f6561f0d17c6e55ad639535bee0494fcef045bcb2e66d",
+        "c6c20335c9cc6bdae0ddfd48d95c063e7f0f17e688b7519068dd1620e0d2117d",
+        "0032191d94f141e38f5266aadd0cfe982473177578b23c0fecdf30da04189457",
+        "5b64169eb3ffd3a07563c5001c6c0df4ddc5384192d97567acc74d6d3fb199dc",
+        "562e3e68fab9f23a4b1dc86a8f5a97c322f405d6e87c52b8fba51ecd63592f17",
+        "52477d946819f41f4d5c6f6a4ae19a35d05a6efad4156ab74280bea4a592a095"
+      ],
+      "error": null
+    },
+    "valid_control": {
+      "rpc": {
+        "result": null,
+        "error": null
+      },
+      "height_before": 30,
+      "height_after": 31,
+      "hash": "0caaae8a8a75c3ae4a7efcbc52c9411f0064906e744b7dd90f8766fab29c7e33",
+      "accepted": true,
+      "child_pow_mined": true,
+      "parent_pow_mined": true
+    },
+    "invalid_commitment": {
+      "rpc": {
+        "result": "high-hash",
+        "error": null
+      },
+      "height_before": 31,
+      "height_after": 31,
+      "hash": "edc269baa9010e08c35c6c0ceec0dc947f142f133fcc4e5157fed222812e8f26",
+      "accepted": false,
+      "child_pow_mined": true,
+      "parent_pow_mined": true
+    }
+  },
+  "D21": {
+    "rpc_presence": {
+      "createauxblock": {
+        "result": null,
+        "error": {
+          "code": -32601,
+          "message": "Method not found"
+        }
+      },
+      "submitauxblock": {
+        "result": null,
+        "error": {
+          "code": -32601,
+          "message": "Method not found"
+        }
+      },
+      "getauxblock": {
+        "result": null,
+        "error": {
+          "code": -32601,
+          "message": "Method not found"
+        }
+      }
+    },
+    "generate": {
+      "result": [
+        "29ea57c482666be3a6c591a6dc98d0397cd0aea90da9dd22e016bc1977011b1b",
+        "ffd9c18c4f11d0bf0a31d16f87d13cd670b6b3eff5c6e8abd2ab9764a874e3b5",
+        "6ac92165c5043e6cb90f6c2559a47d14eaa9205504f600fa5d894f54adcf7d63",
+        "f4b3df0db26a541987a31255f269d0df846bb250a31b2c03e0f2720183d0acf5",
+        "f8c6a909fd7d7f8ae5e356be64a34d0f33c67768291984919bc0287c95eb0405",
+        "70372d5ca5f8da5a26845bdd1a938a8c5b9b545fee3019a264b82478546a2a59",
+        "f21def9de75c89d7cd1ca3aab79f7dd1523b4b89685d180c71c103a7b6d522f5",
+        "c9646b9f074a6d56a8facf70022ca6c96a867f7f4621e1d8a2078d50d531aaac",
+        "8043fe000ba90109b34f1e16fac43742f47c3cd4b0627402564638a1712e3c1d",
+        "1f9ff76847aacfcb451abf66307a679999d7fb9b2a9a05fd809ffec68fc24f3c",
+        "0ec676d0865443edcd51ac8d31a460548d53d05003c59cbfd336a5b7da7d6345",
+        "36d551e38d11703f2490d7b0edbe22f9262a4118324c5b1a69105e9ae432642d",
+        "7137f3bd2d4b58229c43c4768c87e40f49f811397c50749991b4a624899dfd69",
+        "f51560b489d0a6b9e9d03bdbdac7d540ef682c68fa1c146b27999fa310ae7f31",
+        "035beef4135f83710da7bc4c635984433e8193e064560e65d917efe22597bf1a",
+        "30eb4cb714e3056a01900c10f1eb621bd1b597a8aba63b69e02041884f05f7ad",
+        "87c6a3c77cc520b2bbd2cdd1efc01a466bce73e41aaff47d1b45b561f6a5bf5d",
+        "bc7377e2dfa109a101ee376f1c1faa800f4f0ea0c2e3e326b693f3c685e2b93e",
+        "7a10459114d32ed4f9649e6f7c010591720534ced103bf1ffc3b0f849022b39f",
+        "6be000ab98725d115f7ceef2727ca1b2994a424b915168a961774b5aefbf4237",
+        "143188a0e6623f481fa04fc6619fa22cf8dcde01c96bc0320c1b0725dc7dfd45",
+        "20ac80b1eb89d4a03d9da56f011ef2d787c11bf6fe61d3c46ef114c42734641f",
+        "5716a9be8f30c196bf6c64e7890cadd7cbc777e52b12182a04f878cd0b643186",
+        "f498f60fb9cd2a38fbad7b5023bc0657f36dd3ae8743b205b3c015068435c049",
+        "631e1923168b9fb116adc7183b295536f74e246d5d7ba7a922ce6e51daea7053",
+        "85c0c20d0bd8729de55c18febf70cad339401911d5323a3a22946c395eb7f95e",
+        "163b4bd732d49470e3ba3c039688590e24d3efe1f12e9f9420518fca82110176",
+        "74bed3af354dfab3c70cd5db8d39758d6f12999851681322803a94a02da048f5",
+        "87213183ea9e3b780c1c132f704389fc67ac15ee26fe267761c98068851f8def",
+        "98e8800fd0e051da7d6e1cb6b85f0a9c0acbd29f9ed1ba39d6972350e34c2446"
+      ],
+      "error": null
+    },
+    "valid_control": {
+      "rpc": {
+        "result": null,
+        "error": null
+      },
+      "height_before": 30,
+      "height_after": 31,
+      "hash": "01bd8f539fc0f52d6ed9daebaca51d693318bc98de08be2fbfdbd30bdfd11474",
+      "accepted": true,
+      "child_pow_mined": true,
+      "parent_pow_mined": true
+    },
+    "invalid_commitment": {
+      "rpc": {
+        "result": null,
+        "error": null
+      },
+      "height_before": 31,
+      "height_after": 32,
+      "hash": "7e967583b01672210a6d67e9be7d70690ef9a85997170a53770faf5457389bff",
+      "accepted": true,
+      "child_pow_mined": true,
+      "parent_pow_mined": true
+    }
+  }
+}

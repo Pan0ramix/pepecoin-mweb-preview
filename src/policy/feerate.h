@@ -35,36 +35,49 @@ enum class FeeEstimateMode {
 class CFeeRate
 {
 private:
-    CAmount nSatoshisPerK; // unit is Koinu-per-1,000-bytes
+    CAmount nSatoshisPerK; // unit is satoshis-per-1,000-bytes
+    CAmount m_nFeePaid{0};
+    size_t m_nBytes{0};
+    uint64_t m_weight{0};
 
 public:
-    /** Fee rate of 0 Koinu per kB */
+    /** Fee rate of 0 satoshis per kB */
     CFeeRate() : nSatoshisPerK(0) { }
     template<typename I>
     explicit CFeeRate(const I _nSatoshisPerK): nSatoshisPerK(_nSatoshisPerK) {
         // We've previously had bugs creep in from silent double->int conversion...
         static_assert(std::is_integral<I>::value, "CFeeRate should be used without floats");
     }
-    /** Constructor for a fee rate in Koinu per kvB (Koinu/kvB). The fee paid should not exceed MAX_FEE_RATE, and
-     * size in bytes must not exceed (2^63 - 1).
+    /** Constructor for a fee rate in satoshis per kvB (sat/kvB). The size in bytes must not exceed (2^63 - 1).
      *
-     *  Passing an nBytes value of COIN (1e8) returns a fee rate in Koinu per vB (Koinu/vB),
+     *  Passing an nBytes value of COIN (1e8) returns a fee rate in satoshis per vB (sat/vB),
      *  e.g. (nFeePaid * 1e8 / 1e3) == (nFeePaid / 1e5),
-     *  where 1e5 is the ratio to convert from DOGE/kvB to Koinu/vB.
+     *  where 1e5 is the ratio to convert from BTC/kvB to sat/vB.
      *
-     *  @param[in] nFeePaid  CAmount fee rate to construct with. If this exceeds MAX_FEE_RATE it will be capped at MAX_FEE_RATE.
+     *  @param[in] nFeePaid  CAmount fee rate to construct with
      *  @param[in] nBytes    size_t bytes (units) to construct with
      *  @returns   fee rate
      */
-    CFeeRate(const CAmount& nFeePaid, size_t nBytes);
+    CFeeRate(const CAmount& nFeePaid, size_t nBytes_, uint64_t mweb_weight = 0);
     /**
-     * Return the fee in Koinu for the given size in bytes.
+     * Return the fee in satoshis for the given size in bytes.
      */
-    CAmount GetFee(size_t nBytes) const;
+    CAmount GetFee(size_t nBytes_) const;
     /**
-     * Return the fee in Koinu for a size of 1000 bytes
+     * Return the fee in satoshis for the given MWEB weight.
+     */
+    CAmount GetMWEBFee(uint64_t mweb_weight) const;
+    /**
+     * Return the fee in satoshis for the given size in bytes & MWEB weight.
+     */
+    CAmount GetTotalFee(size_t nBytes, uint64_t mweb_weight) const;
+    /**
+     * Return the fee in satoshis for a size of 1000 bytes
      */
     CAmount GetFeePerK() const { return GetFee(1000); }
+
+    bool MeetsFeePerK(const CAmount& min_fee_per_k) const;
+
     friend bool operator<(const CFeeRate& a, const CFeeRate& b) { return a.nSatoshisPerK < b.nSatoshisPerK; }
     friend bool operator>(const CFeeRate& a, const CFeeRate& b) { return a.nSatoshisPerK > b.nSatoshisPerK; }
     friend bool operator==(const CFeeRate& a, const CFeeRate& b) { return a.nSatoshisPerK == b.nSatoshisPerK; }

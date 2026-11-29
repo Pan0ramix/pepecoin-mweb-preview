@@ -96,7 +96,7 @@ class BitcoinTestFramework(metaclass=BitcoinTestMetaClass):
 
     def __init__(self):
         """Sets test framework defaults. Do not override this method. Instead, override the set_test_params() method"""
-        self.chain = 'regtest'
+        self.chain = 'pepereg'
         self.setup_clean_chain = False
         self.nodes = []
         self.network_thread = None
@@ -748,8 +748,14 @@ class BitcoinTestFramework(metaclass=BitcoinTestMetaClass):
 
             os.rmdir(cache_path('wallets'))  # Remove empty wallets dir
             for entry in os.listdir(cache_path()):
-                if entry not in ['chainstate', 'blocks']:  # Only keep chainstate and blocks folder
-                    os.remove(cache_path(entry))
+                # Keep the persistent chain data directories. Remove everything
+                # else, regardless of whether it is a file or directory.
+                if entry not in ['chainstate', 'blocks', 'indexes']:
+                    path = cache_path(entry)
+                    if os.path.isdir(path):
+                        shutil.rmtree(path)
+                    else:
+                        os.remove(path)
 
         for i in range(self.num_nodes):
             self.log.debug("Copy cache directory {} to node {}".format(cache_node_dir, i))
@@ -782,7 +788,7 @@ class BitcoinTestFramework(metaclass=BitcoinTestMetaClass):
         if not self.is_wallet_compiled():
             raise SkipTest("wallet has not been compiled.")
         if self.options.descriptors:
-            self.skip_if_no_sqlite()
+            raise SkipTest("descriptor wallets not supported.")
 
     def skip_if_no_sqlite(self):
         """Skip the running test if sqlite has not been compiled."""

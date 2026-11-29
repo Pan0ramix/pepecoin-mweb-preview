@@ -3,7 +3,12 @@
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
+#if defined(HAVE_CONFIG_H)
+#include <config/bitcoin-config.h>
+#endif
 #include <amount.h>
+#include <auxpow.h>
+#include <streams.h>
 #include <chain.h>
 #include <chainparams.h>
 #include <consensus/consensus.h>
@@ -35,6 +40,13 @@
 #include <validationinterface.h>
 #include <versionbitsinfo.h>
 #include <warnings.h>
+#ifdef ENABLE_WALLET
+#include <wallet/reserve.h>
+#include <wallet/rpcwallet.h>
+#include <wallet/wallet.h>
+#include <wallet/scriptpubkeyman.h>
+#endif
+
 
 #include <memory>
 #include <stdint.h>
@@ -178,7 +190,7 @@ static bool getScriptFromDescriptor(const std::string& descriptor, CScript& scri
         }
 
         FlatSigningProvider provider;
-        std::vector<CScript> scripts;
+        std::vector<DestinationAddr> scripts;
         if (!desc->Expand(0, key_provider, scripts, provider)) {
             throw JSONRPCError(RPC_INVALID_ADDRESS_OR_KEY, strprintf("Cannot derive script without private keys"));
         }
@@ -186,14 +198,18 @@ static bool getScriptFromDescriptor(const std::string& descriptor, CScript& scri
         // Combo descriptors can have 2 or 4 scripts, so we can't just check scripts.size() == 1
         CHECK_NONFATAL(scripts.size() > 0 && scripts.size() <= 4);
 
+        for (const DestinationAddr& script : scripts) {
+            CHECK_NONFATAL(!script.IsMWEB());
+        }
+
         if (scripts.size() == 1) {
-            script = scripts.at(0);
+            script = scripts.at(0).GetScript();
         } else if (scripts.size() == 4) {
             // For uncompressed keys, take the 3rd script, since it is p2wpkh
-            script = scripts.at(2);
+            script = scripts.at(2).GetScript();
         } else {
             // Else take the 2nd script, since it is p2pkh
-            script = scripts.at(1);
+            script = scripts.at(1).GetScript();
         }
 
         return true;
@@ -280,6 +296,10 @@ static RPCHelpMan generatetoaddress()
     if (!IsValidDestination(destination)) {
         throw JSONRPCError(RPC_INVALID_ADDRESS_OR_KEY, "Error: Invalid address");
     }
+    // An MWEB address has no script: the reward would sit in an empty script.
+    if (boost::get<StealthAddress>(&destination)) {
+        throw JSONRPCError(RPC_INVALID_ADDRESS_OR_KEY, "Error: an MWEB address cannot receive a block reward");
+    }
 
     const CTxMemPool& mempool = EnsureMemPool(request.context);
     ChainstateManager& chainman = EnsureChainman(request.context);
@@ -325,6 +345,9 @@ static RPCHelpMan generateblock()
         const auto destination = DecodeDestination(address_or_descriptor);
         if (!IsValidDestination(destination)) {
             throw JSONRPCError(RPC_INVALID_ADDRESS_OR_KEY, "Error: Invalid address or descriptor");
+        }
+        if (boost::get<StealthAddress>(&destination)) {
+            throw JSONRPCError(RPC_INVALID_ADDRESS_OR_KEY, "Error: an MWEB address cannot receive a block reward");
         }
 
         coinbase_script = GetScriptForDestination(destination);
@@ -429,6 +452,7 @@ static RPCHelpMan getmininginfo()
     UniValue obj(UniValue::VOBJ);
     obj.pushKV("blocks",           (int)::ChainActive().Height());
     if (BlockAssembler::m_last_block_weight) obj.pushKV("currentblockweight", *BlockAssembler::m_last_block_weight);
+    if (Params().IsMWEBNetwork() && BlockAssembler::m_last_block_mweb_weight) obj.pushKV("currentblockmwebweight", *BlockAssembler::m_last_block_mweb_weight);
     if (BlockAssembler::m_last_block_num_txs) obj.pushKV("currentblocktx", *BlockAssembler::m_last_block_num_txs);
     obj.pushKV("difficulty",       (double)GetDifficulty(::ChainActive().Tip()));
     obj.pushKV("networkhashps",    getnetworkhashps().HandleRequest(request));
@@ -619,7 +643,19 @@ static RPCHelpMan getblocktemplate()
                 throw JSONRPCError(RPC_TYPE_ERROR, "Missing data String key for proposal");
 
             CBlock block;
-            if (!DecodeHexBlk(block, dataval.get_str()))
+            // A proposal for an MWEB-active parent carries the extension block, as in
+            // submitblock; before activation the pre-MWEB parser contract is kept.
+            bool mweb_parser = false;
+            if (Params().IsMWEBNetwork()) {
+                mweb_parser = true;
+                CBlockHeader header;
+                if (DecodeHexBlockHeader(header, dataval.get_str())) {
+                    LOCK(cs_main);
+                    const CBlockIndex* prev = LookupBlockIndex(header.hashPrevBlock);
+                    if (prev) mweb_parser = IsMWEBEnabled(prev, Params().GetConsensus());
+                }
+            }
+            if (!DecodeHexBlk(block, dataval.get_str(), mweb_parser ? SERIALIZE_MWEB_FORMAT : 0))
                 throw JSONRPCError(RPC_DESERIALIZATION_ERROR, "Block decode failed");
 
             uint256 hash = block.GetHash();
@@ -719,8 +755,20 @@ static RPCHelpMan getblocktemplate()
         // TODO: Maybe recheck connections/IBD and (if something wrong) send an expires-immediately template to stop miners?
     }
 
-    // GBT must be called with 'segwit' set in the rules
-    if (setClientRules.count("segwit") != 1) {
+    const bool mweb_active = IsMWEBEnabled(::ChainActive().Tip(), Params().GetConsensus());
+    // Deviation from Litecoin, as BitcoinOil 25.3.2: the "mweb" rule is not required
+    // from the client. Pool software (YIIMP, NOMP, Miningcore, ckpool) asks for the
+    // template with the segwit rule only, and YIIMP asks every coin for a template
+    // before it asks a merge-mined coin for aux work: an error here stops the pool
+    // at activation. A client that builds its own block must still append the
+    // "mweb" field of the result, or submitblock refuses the block.
+
+    // GBT must be called with 'segwit' set in the rules, where segwit is active.
+    // Deviation from Dogecoin 1.21 and Bitcoin, which ask for it always: on this
+    // chain segwit is not active, Pepecoin v1.1.0 never asked for the rule, and
+    // YIIMP sends none unless its segwit mode is switched on ("[{}]"). The error
+    // would stop such a pool as soon as it runs this node.
+    if (::ChainActive().Height() + 1 >= Params().GetConsensus().SegwitHeight && setClientRules.count("segwit") != 1) {
         throw JSONRPCError(RPC_INVALID_PARAMETER, "getblocktemplate must be called with the segwit rule set (call with {\"rules\": [\"segwit\"]})");
     }
 
@@ -774,7 +822,7 @@ static RPCHelpMan getblocktemplate()
 
         UniValue entry(UniValue::VOBJ);
 
-        entry.pushKV("data", EncodeHexTx(tx));
+        entry.pushKV("data", EncodeHexTx(tx, mweb_active ? SERIALIZE_MWEB_FORMAT : 0));
         entry.pushKV("txid", txHash.GetHex());
         entry.pushKV("hash", tx.GetWitnessHash().GetHex());
 
@@ -813,6 +861,8 @@ static RPCHelpMan getblocktemplate()
 
     UniValue aRules(UniValue::VARR);
     aRules.push_back("csv");
+    // Without "!": ckpool refuses a template with a required rule it does not know.
+    if (mweb_active) aRules.push_back("mweb");
     if (!fPreSegWit) aRules.push_back("!segwit");
     UniValue vbavailable(UniValue::VOBJ);
     for (int j = 0; j < (int)Consensus::MAX_VERSION_BITS_DEPLOYMENTS; ++j) {
@@ -894,6 +944,9 @@ static RPCHelpMan getblocktemplate()
     result.pushKV("bits", strprintf("%08x", pblock->nBits));
     result.pushKV("height", (int64_t)(pindexPrev->nHeight+1));
 
+    if (!pblock->mweb_block.IsNull())
+        result.pushKV("mweb", HexStr(pblock->mweb_block.m_block->Serialized()));
+
     if (!pblocktemplate->vchCoinbaseCommitment.empty()) {
         result.pushKV("default_witness_commitment", HexStr(pblocktemplate->vchCoinbaseCommitment));
     }
@@ -921,6 +974,153 @@ protected:
     }
 };
 
+// Pepecoin AuxPoW RPC contract: R 4fb5a0cd, rpc/mining.cpp:989-1360.
+// Cache owns values. Lock order: cache -> cs_main -> mempool. Submission copies
+// under cache lock and releases it before validation/callbacks (no raw owners).
+static Mutex cs_auxrpc;
+struct AuxRPCCache {
+    const CBlockIndex* tip{nullptr};
+    uint64_t updated{0};
+    int64_t started{0};
+    unsigned int extra_nonce{0};
+    std::map<CScript, uint256> payouts;
+    std::map<uint256, CBlock> blocks;
+};
+static AuxRPCCache auxrpc_cache GUARDED_BY(cs_auxrpc);
+
+static void AuxRPCCheck(const JSONRPCRequest& request)
+{
+    const NodeContext& node = EnsureNodeContext(request.context);
+    if (!node.connman) throw JSONRPCError(RPC_CLIENT_P2P_DISABLED, "Error: Peer-to-peer functionality missing or disabled");
+    if (node.connman->GetNodeCount(CConnman::CONNECTIONS_ALL) == 0 && !Params().MineBlocksOnDemand())
+        throw JSONRPCError(RPC_CLIENT_NOT_CONNECTED, "Pepecoin is not connected!");
+    if (::ChainstateActive().IsInitialBlockDownload() && !Params().MineBlocksOnDemand())
+        throw JSONRPCError(RPC_CLIENT_IN_INITIAL_DOWNLOAD, "Pepecoin is downloading blocks...");
+    LOCK(cs_main);
+    if (::ChainActive().Height() + 1 < Params().GetConsensus().nAuxPowHeight)
+        throw std::runtime_error("getauxblock method is not yet available");
+}
+
+static UniValue AuxRPCCreate(const JSONRPCRequest& request, const CScript& payout)
+{
+    AuxRPCCheck(request);
+    LOCK(cs_auxrpc);
+    LOCK(cs_main);
+    auto& cache = auxrpc_cache;
+    const CBlockIndex* tip = ::ChainActive().Tip();
+    if (cache.tip != tip) {
+        cache.blocks.clear(); cache.payouts.clear();
+    }
+    const CTxMemPool& pool = EnsureMemPool(request.context);
+    auto found = cache.payouts.find(payout);
+    if (found == cache.payouts.end() || cache.tip != tip ||
+        (cache.updated != pool.GetTransactionsUpdated() && GetTime() - cache.started > 60)) {
+        auto tmpl = BlockAssembler(pool, Params()).CreateNewBlock(payout, false);
+        if (!tmpl) throw JSONRPCError(RPC_OUT_OF_MEMORY, "out of memory");
+        IncrementExtraNonce(&tmpl->block, tip, cache.extra_nonce);
+        tmpl->block.SetAuxpowFlag(true);
+        const uint256 hash = tmpl->block.GetHash();
+        cache.blocks.emplace(hash, tmpl->block);
+        cache.payouts[payout] = hash;
+        cache.tip = tip; cache.updated = pool.GetTransactionsUpdated(); cache.started = GetTime();
+    }
+    const CBlock& block = cache.blocks.at(cache.payouts.at(payout));
+    arith_uint256 target;
+    bool negative, overflow;
+    target.SetCompact(block.nBits, &negative, &overflow);
+    if (negative || overflow || target == 0) throw std::runtime_error("invalid difficulty bits in block");
+    UniValue result(UniValue::VOBJ);
+    result.pushKV("hash", block.GetHash().GetHex());
+    result.pushKV("chainid", block.GetChainId());
+    result.pushKV("previousblockhash", block.hashPrevBlock.GetHex());
+    result.pushKV("coinbasevalue", int64_t(block.vtx[0]->vout[0].nValue));
+    result.pushKV("bits", strprintf("%08x", block.nBits));
+    result.pushKV("height", int64_t(tip->nHeight + 1));
+    const uint256 target_bytes = ArithToUint256(target);
+    result.pushKV(gArgs.GetBoolArg("-rpcnamecoinapi", false) ? "_target" : "target", HexStr(target_bytes));
+    return result;
+}
+
+static UniValue AuxRPCSubmit(const JSONRPCRequest& request, bool bip22, bool* accepted_out = nullptr)
+{
+    AuxRPCCheck(request);
+    uint256 hash;
+    hash.SetHex(request.params[0].get_str()); // R's permissive parser, not P ParseHashV.
+    CBlock block;
+    {
+        LOCK(cs_auxrpc);
+        auto it = auxrpc_cache.blocks.find(hash);
+        if (it == auxrpc_cache.blocks.end()) throw JSONRPCError(RPC_INVALID_PARAMETER, "block hash unknown");
+        block = it->second;
+    }
+    // R looks up the hash before ParseHex and stream extraction. Preserve errors.
+    CDataStream stream(ParseHex(request.params[1].get_str()), SER_GETHASH, PROTOCOL_VERSION);
+    auto proof = MakeUnique<CAuxPow>();
+    stream >> *proof;
+    block.SetAuxpow(std::move(proof));
+    if (block.GetHash() != hash) throw JSONRPCError(RPC_INTERNAL_ERROR, "AuxPoW changed cached block hash");
+    auto catcher = std::make_shared<submitblock_StateCatcher>(hash);
+    RegisterSharedValidationInterface(catcher);
+    bool accepted;
+    try {
+        accepted = EnsureChainman(request.context).ProcessNewBlock(Params(), std::make_shared<const CBlock>(block), true, nullptr);
+    } catch (...) {
+        UnregisterSharedValidationInterface(catcher);
+        throw;
+    }
+    UnregisterSharedValidationInterface(catcher);
+    if (accepted_out) *accepted_out = accepted;
+    if (bip22) return BIP22ValidationResult(catcher->state).isNull();
+    return accepted; // never infer acceptance from a successful parse
+}
+
+static UniValue createauxblock(const JSONRPCRequest& request)
+{
+    if (request.fHelp || request.params.size() != 1) throw std::runtime_error("createauxblock <address>\nCreate a merge-mining template with explicit payout.");
+    const CTxDestination dest = DecodeDestination(request.params[0].get_str());
+    if (!boost::get<PKHash>(&dest) && !boost::get<ScriptHash>(&dest)) throw JSONRPCError(RPC_INVALID_PARAMETER, "Invalid coinbase payout address");
+    return AuxRPCCreate(request, GetScriptForDestination(dest));
+}
+static UniValue submitauxblock(const JSONRPCRequest& request)
+{
+    if (request.fHelp || request.params.size() != 2) throw std::runtime_error("submitauxblock <hash> <auxpow>\nSubmit proof for a cached template.");
+    return AuxRPCSubmit(request, false);
+}
+static UniValue getauxblock(const JSONRPCRequest& request)
+{
+    if (request.fHelp || (request.params.size() != 0 && request.params.size() != 2)) throw std::runtime_error("getauxblock (hash auxpow)\nCreate or submit a merge-mined block.");
+#ifdef ENABLE_WALLET
+    if (GetWallets().empty()) throw JSONRPCError(RPC_WALLET_KEYPOOL_RAN_OUT, "Error: Keypool ran out, please call keypoolrefill first");
+    auto wallet = GetWalletForJSONRPCRequest(request);
+    if (!wallet) throw JSONRPCError(RPC_WALLET_KEYPOOL_RAN_OUT, "Error: Keypool ran out, please call keypoolrefill first");
+    ReserveDestination reserve(wallet.get(), OutputType::LEGACY);
+    CPubKey pubkey;
+    {
+        // The wallet lock comes before the key store lock: a keypool top-up
+        // takes the wallet lock (SetMinVersion) while it holds the key store
+        // lock, and the wallet's transaction sync takes them in that order.
+        // Without it, getauxblock and a payment to the wallet could deadlock.
+        LOCK(wallet->cs_wallet);
+        CTxDestination destination;
+        if (!reserve.GetReservedDestination(destination, false)) throw JSONRPCError(RPC_WALLET_KEYPOOL_RAN_OUT, "Error: Keypool ran out, please call keypoolrefill first");
+        const auto key = boost::get<PKHash>(&destination);
+        auto legacy = wallet->GetLegacyScriptPubKeyMan();
+        if (!key || !legacy || !legacy->GetPubKey(ToKeyID(*key), pubkey))
+            throw JSONRPCError(RPC_INTERNAL_ERROR, "No coinbase script available (mining requires a wallet)");
+    }
+    if (request.params.empty()) return AuxRPCCreate(request, CScript() << ToByteVector(pubkey) << OP_CHECKSIG);
+    bool accepted = false;
+    UniValue result = AuxRPCSubmit(request, true, &accepted);
+    if (accepted) {
+        LOCK(wallet->cs_wallet);
+        reserve.KeepDestination();
+    }
+    return result;
+#else
+    throw JSONRPCError(RPC_WALLET_KEYPOOL_RAN_OUT, "Error: Keypool ran out, please call keypoolrefill first");
+#endif
+}
+
 static RPCHelpMan submitblock()
 {
     // We allow 2 arguments for compliance with BIP22. Argument 2 is ignored.
@@ -940,12 +1140,31 @@ static RPCHelpMan submitblock()
 {
     std::shared_ptr<CBlock> blockptr = std::make_shared<CBlock>();
     CBlock& block = *blockptr;
-    if (!DecodeHexBlk(block, request.params[0].get_str())) {
+    const bool mweb_transport = Params().IsMWEBNetwork();
+    bool mweb_parser = mweb_transport;
+    if (mweb_transport) {
+        // Preserve the pre-activation RPC parser contract for a known parent.
+        // Unknown parents must not be treated as inactive: contextual validation
+        // will run again once the parent becomes available.
+        CBlockHeader header;
+        if (DecodeHexBlockHeader(header, request.params[0].get_str())) {
+            LOCK(cs_main);
+            const CBlockIndex* prev = LookupBlockIndex(header.hashPrevBlock);
+            if (prev) mweb_parser = IsMWEBEnabled(prev, Params().GetConsensus());
+        }
+    }
+    if (!DecodeHexBlk(block, request.params[0].get_str(), mweb_parser ? SERIALIZE_MWEB_FORMAT : 0)) {
         throw JSONRPCError(RPC_DESERIALIZATION_ERROR, "Block decode failed");
     }
 
     if (block.vtx.empty() || !block.vtx[0]->IsCoinBase()) {
         throw JSONRPCError(RPC_DESERIALIZATION_ERROR, "Block does not start with a coinbase");
+    }
+
+    if (mweb_transport) {
+        LOCK(cs_main);
+        BlockValidationState state;
+        if (!CheckBlock(block, state, Params().GetConsensus())) return BIP22ValidationResult(state);
     }
 
     uint256 hash = block.GetHash();
@@ -1213,7 +1432,10 @@ void RegisterMiningRPCCommands(CRPCTable &t)
 {
 // clang-format off
 static const CRPCCommand commands[] =
-{ //  category              name                      actor (function)         argNames
+{
+    {"mining", "createauxblock", &createauxblock, {"address"}},
+    {"mining", "submitauxblock", &submitauxblock, {"hash", "auxpow"}},
+    {"mining", "getauxblock", &getauxblock, {"hash", "auxpow"}}, //  category              name                      actor (function)         argNames
   //  --------------------- ------------------------  -----------------------  ----------
     { "mining",             "getnetworkhashps",       &getnetworkhashps,       {"nblocks","height"} },
     { "mining",             "getmininginfo",          &getmininginfo,          {} },

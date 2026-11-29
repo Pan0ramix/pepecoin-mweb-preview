@@ -10,8 +10,10 @@
 #include <net.h>
 
 #include <banman.h>
+#include <chainparams.h>
 #include <clientversion.h>
 #include <consensus/consensus.h>
+static_assert(MAX_PROTOCOL_MESSAGE_LENGTH_WITH_MWEB > MAX_BLOCK_SERIALIZED_SIZE_WITH_MWEB, "MWEB transport bound must exceed disk block bound");
 #include <crypto/sha256.h>
 #include <net_permissions.h>
 #include <netbase.h>
@@ -392,6 +394,15 @@ static CAddress GetBindAddress(SOCKET sock)
 CNode* CConnman::ConnectNode(CAddress addrConnect, const char *pszDest, bool fCountFailure, ConnectionType conn_type)
 {
     assert(conn_type != ConnectionType::INBOUND);
+    if (Params().NetworkIDString() == CBaseChainParams::PEPEREG) {
+        const CNetAddr destination = pszDest ? CNetAddr(LookupNumeric(pszDest, Params().GetDefaultPort())) : CNetAddr(addrConnect);
+        const auto ip = destination.ToStringIP();
+        if (ip != "::1" && ip.rfind("127.", 0) != 0) {
+            LogPrintf("pepereg refused non-loopback outbound connection\n");
+            return nullptr;
+        }
+    }
+
 
     if (pszDest == nullptr) {
         if (IsLocal(addrConnect))
@@ -719,7 +730,7 @@ int V1TransportDeserializer::readHeader(const char *pch, unsigned int nBytes)
     }
 
     // reject messages larger than MAX_SIZE or MAX_PROTOCOL_MESSAGE_LENGTH
-    if (hdr.nMessageSize > MAX_SIZE || hdr.nMessageSize > MAX_PROTOCOL_MESSAGE_LENGTH) {
+    if (hdr.nMessageSize > MAX_SIZE || hdr.nMessageSize > (Params().IsMWEBNetwork() ? MAX_PROTOCOL_MESSAGE_LENGTH_WITH_MWEB : MAX_PROTOCOL_MESSAGE_LENGTH)) {
         LogPrint(BCLog::NET, "HEADER ERROR - SIZE (%s, %u bytes), peer=%d\n", hdr.GetCommand(), hdr.nMessageSize, m_node_id);
         return -1;
     }
@@ -2179,6 +2190,15 @@ void CConnman::ThreadOpenAddedConnections()
 void CConnman::OpenNetworkConnection(const CAddress& addrConnect, bool fCountFailure, CSemaphoreGrant *grantOutbound, const char *pszDest, ConnectionType conn_type)
 {
     assert(conn_type != ConnectionType::INBOUND);
+    if (Params().NetworkIDString() == CBaseChainParams::PEPEREG) {
+        const CNetAddr destination = pszDest ? CNetAddr(LookupNumeric(pszDest, Params().GetDefaultPort())) : CNetAddr(addrConnect);
+        const auto ip = destination.ToStringIP();
+        if (ip != "::1" && ip.rfind("127.", 0) != 0) {
+            LogPrintf("pepereg refused non-loopback outbound connection\n");
+            return;
+        }
+    }
+
 
     //
     // Initiate outbound network connection

@@ -23,6 +23,19 @@ endif
 BITCOIN_INCLUDES=-I$(builddir) -I$(srcdir)/secp256k1/include $(BDB_CPPFLAGS) $(BOOST_CPPFLAGS) $(LEVELDB_CPPFLAGS)
 
 BITCOIN_INCLUDES += $(UNIVALUE_CFLAGS)
+# Phase2: model headers are public; only the separate zkp build is prefixed.
+AM_CXXFLAGS += -std=c++14
+BITCOIN_INCLUDES += -I$(srcdir)/libmw/include -I$(srcdir)/libmw/phase1/compat -I$(srcdir)/libmw/deps/caches/include -I$(srcdir)/libmw/deps/ghc/include -I$(srcdir)/libmw/deps/mio/include
+LIBMW = libmw/phase1/build/libmw-phase1.a
+LIBMW_ZKP = libmw/phase1/build/zkp/libsecp256k1.la
+MWEB_LIBS = $(LIBMW) $(LIBMW_ZKP) -lfmt
+# The supervised build prepares the archive first, using its measured job cap.
+# Fallback dependency builds are serial, so an outer -j4 never fans out again.
+$(LIBMW): $(wildcard $(srcdir)/libmw/src/*/*.cpp) $(srcdir)/libmw/phase1/build.py
+	python3 $(srcdir)/libmw/phase1/build.py --prefix "$(MWEB_PREFIX)" -j1
+$(LIBMW_ZKP): $(LIBMW)
+	@test -f $@
+
 
 LIBBITCOIN_SERVER=libbitcoin_server.a
 LIBBITCOIN_COMMON=libbitcoin_common.a
@@ -128,6 +141,7 @@ BITCOIN_CORE_H = \
   compat/endian.h \
   compat/sanity.h \
   compressor.h \
+  consensus/coinbase_maturity.h \
   consensus/consensus.h \
   consensus/tx_check.h \
   consensus/tx_verify.h \
@@ -202,6 +216,7 @@ BITCOIN_CORE_H = \
   script/sign.h \
   script/signingprovider.h \
   script/standard.h \
+  script/address.h \
   shutdown.h \
   signet.h \
   streams.h \
@@ -256,10 +271,14 @@ BITCOIN_CORE_H = \
   wallet/fees.h \
   wallet/ismine.h \
   wallet/load.h \
+  wallet/reserve.h \
   wallet/rpcwallet.h \
   wallet/salvage.h \
   wallet/scriptpubkeyman.h \
   wallet/sqlite.h \
+  wallet/txassembler.h \
+  wallet/txlist.h \
+  wallet/txrecord.h \
   wallet/wallet.h \
   wallet/walletdb.h \
   wallet/wallettool.h \
@@ -304,6 +323,9 @@ libbitcoin_server_a_SOURCES = \
   interfaces/chain.cpp \
   interfaces/node.cpp \
   miner.cpp \
+  mweb/mweb_node.cpp \
+  mweb/mweb_policy.cpp \
+  mweb/mweb_miner.cpp \
   net.cpp \
   net_processing.cpp \
   node/coin.cpp \
@@ -366,14 +388,20 @@ libbitcoin_wallet_a_SOURCES = \
   wallet/coincontrol.cpp \
   wallet/context.cpp \
   wallet/crypter.cpp \
+  mweb/mweb_transact.cpp \
+  mweb/mweb_wallet.cpp \
   wallet/db.cpp \
   wallet/feebumper.cpp \
   wallet/fees.cpp \
   wallet/load.cpp \
+  wallet/reserve.cpp \
   wallet/rpcdump.cpp \
   wallet/rpcwallet.cpp \
   wallet/salvage.cpp \
   wallet/scriptpubkeyman.cpp \
+  wallet/txassembler.cpp \
+  wallet/txlist.cpp \
+  wallet/txrecord.cpp \
   wallet/wallet.cpp \
   wallet/walletdb.cpp \
   wallet/walletutil.cpp \
@@ -517,6 +545,7 @@ libbitcoin_common_a_SOURCES = \
   script/sign.cpp \
   script/signingprovider.cpp \
   script/standard.cpp \
+  script/address.cpp \
   versionbitsinfo.cpp \
   warnings.cpp \
   $(BITCOIN_CORE_H)
@@ -604,7 +633,7 @@ dogecoin_bin_ldadd = \
   $(LIBMEMENV) \
   $(LIBSECP256K1)
 
-dogecoin_bin_ldadd += $(BOOST_LIBS) $(BDB_LIBS) $(MINIUPNPC_LIBS) $(EVENT_PTHREADS_LIBS) $(EVENT_LIBS) $(ZMQ_LIBS) $(SQLITE_LIBS)
+dogecoin_bin_ldadd += $(MWEB_LIBS) $(BOOST_LIBS) $(BDB_LIBS) $(MINIUPNPC_LIBS) $(EVENT_PTHREADS_LIBS) $(EVENT_LIBS) $(ZMQ_LIBS) $(SQLITE_LIBS)
 
 dogecoind_SOURCES = $(dogecoin_daemon_sources)
 dogecoind_CPPFLAGS = $(dogecoin_bin_cppflags)
@@ -634,7 +663,7 @@ dogecoin_cli_LDADD = \
   $(LIBBITCOIN_UTIL) \
   $(LIBBITCOIN_CRYPTO)
 
-dogecoin_cli_LDADD += $(BOOST_LIBS) $(EVENT_LIBS)
+dogecoin_cli_LDADD += $(MWEB_LIBS) $(BOOST_LIBS) $(EVENT_LIBS)
 #
 
 # bitcoin-tx binary #
@@ -655,7 +684,7 @@ dogecoin_tx_LDADD = \
   $(LIBBITCOIN_CRYPTO) \
   $(LIBSECP256K1)
 
-dogecoin_tx_LDADD += $(BOOST_LIBS)
+dogecoin_tx_LDADD += $(MWEB_LIBS) $(BOOST_LIBS)
 #
 
 # bitcoin-wallet binary #
@@ -680,7 +709,7 @@ if GLIBC_BACK_COMPAT
 endif
 
 libbitcoinconsensus_la_LDFLAGS = $(AM_LDFLAGS) -no-undefined $(RELDFLAGS)
-libbitcoinconsensus_la_LIBADD = $(LIBSECP256K1) $(CRYPTO_LIBS)
+libbitcoinconsensus_la_LIBADD = $(LIBSECP256K1) $(CRYPTO_LIBS) $(MWEB_LIBS)
 libbitcoinconsensus_la_CPPFLAGS = $(AM_CPPFLAGS) -I$(builddir)/obj -I$(srcdir)/secp256k1/include -DBUILD_BITCOIN_INTERNAL
 libbitcoinconsensus_la_CXXFLAGS = $(AM_CXXFLAGS) $(PIE_FLAGS)
 
@@ -781,4 +810,57 @@ endif
 
 if ENABLE_QT_TESTS
 include Makefile.qttest.include
+endif
+
+# Explicit laboratory-only library target; never replaces consensus libsecp.
+# Run under the external native resource guard. No node targets depend on it.
+.PHONY: mweb-phase1
+mweb-phase1:
+	@test -n "$(MWEB_PREFIX)" || (echo 'MWEB_PREFIX is required'; exit 1)
+	python3 $(srcdir)/libmw/phase1/build.py --prefix "$(MWEB_PREFIX)" -j$(MWEB_JOBS)
+MWEB_JOBS = 2
+
+# Review26 phase1 gate: 59 unchanged cases in 30 files.
+# Three node-integration files (18 cases) remain phase3; Keychain (1) is T7.
+if ENABLE_TESTS
+EXTRA_PROGRAMS = test/test_libmw_phase1
+test_test_libmw_phase1_SOURCES = libmw/test/tests/consensus/Test_Aggregation.cpp \
+  libmw/test/tests/consensus/Test_KernelSumValidator.cpp \
+  libmw/test/tests/consensus/Test_StealthSumValidator.cpp \
+  libmw/test/tests/consensus/Test_Weight.cpp \
+  libmw/test/tests/crypto/Test_AddCommitments.cpp \
+  libmw/test/tests/crypto/Test_AggSig.cpp \
+  libmw/test/tests/crypto/Test_Keys.cpp \
+  libmw/test/tests/crypto/Test_RangeProofs.cpp \
+  libmw/test/tests/db/Test_LeafDB.cpp \
+  libmw/test/tests/mmr/Test_Index.cpp \
+  libmw/test/tests/mmr/Test_LeafIndex.cpp \
+  libmw/test/tests/mmr/Test_LeafSet.cpp \
+  libmw/test/tests/mmr/Test_LeafSetCache.cpp \
+  libmw/test/tests/mmr/Test_MMR.cpp \
+  libmw/test/tests/mmr/Test_MMRUtil.cpp \
+  libmw/test/tests/mmr/Test_PruneList.cpp \
+  libmw/test/tests/mmr/Test_Segment.cpp \
+  libmw/test/tests/models/block/Test_Block.cpp \
+  libmw/test/tests/models/block/Test_Header.cpp \
+  libmw/test/tests/models/crypto/Test_BigInteger.cpp \
+  libmw/test/tests/models/tx/Test_Input.cpp \
+  libmw/test/tests/models/tx/Test_PegInCoin.cpp \
+  libmw/test/tests/models/tx/Test_PegOutCoin.cpp \
+  libmw/test/tests/models/tx/Test_Transaction.cpp \
+  libmw/test/tests/models/tx/Test_TxBody.cpp \
+  libmw/test/tests/models/tx/Test_UTXO.cpp \
+  libmw/test/tests/node/Test_BlockBuilder.cpp \
+  libmw/test/tests/node/Test_CoinsView.cpp \
+  libmw/test/tests/node/Test_MineChain.cpp \
+  libmw/test/tests/node/Test_Reorg.cpp \
+  libmw/phase1/serialize_tests.cpp \
+  libmw/phase1/activation_undo_tests.cpp \
+  test/main.cpp \
+  libmw/test/framework/src/TxBuilder.cpp \
+  libmw/test/framework/src/models/Tx.cpp
+test_test_libmw_phase1_CPPFLAGS = $(test_test_dogecoin_CPPFLAGS) -I$(srcdir)/libmw/phase1/compat -I$(srcdir)/libmw/include -I$(srcdir)/libmw/deps/crypto/include -I$(srcdir)/libmw/deps/caches/include -I$(srcdir)/libmw/deps/ghc/include -I$(srcdir)/libmw/deps/mio/include -I$(srcdir)/libmw/test/framework/include -I$(srcdir)/secp256k1-zkp/include -include $(srcdir)/libmw/phase1/build/secp-prefix.h -include mw/models/crypto/BlindingFactor.h -include mw/models/crypto/PublicKey.h
+test_test_libmw_phase1_CXXFLAGS = $(AM_CXXFLAGS) $(PIE_FLAGS) -std=c++14
+test_test_libmw_phase1_LDADD = libmw/phase1/build/libmw-phase1.a libmw/phase1/build/zkp/libsecp256k1.la $(test_test_dogecoin_LDADD) -lfmt
+test_test_libmw_phase1_LDFLAGS = $(test_test_dogecoin_LDFLAGS)
 endif

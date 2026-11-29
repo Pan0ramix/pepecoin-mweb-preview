@@ -1,0 +1,27 @@
+{
+  "status": "failed",
+  "reasons": [
+    "D21 accepted invalid commitment or missing result",
+    "invalid_commitment unexpected RPC result difference"
+  ],
+  "expected_differences": [
+    {
+      "field": "payout address prefix",
+      "R": 111,
+      "D21": 113,
+      "reason": "existing regtest address encodings; matched payload bytes"
+    },
+    {
+      "field": "block hash / previous hash",
+      "reason": "independent regtest genesis and mined nonces; verify64hex structurally"
+    },
+    {
+      "field": "chainid",
+      "R": 63,
+      "D21": 98,
+      "reason": "existing pinned regtest parameters, not changed"
+    }
+  ],
+  "scope": "qualification precondition of unchanged binaries; not completed T8 RPC parity",
+  "consensus_changed": false
+}

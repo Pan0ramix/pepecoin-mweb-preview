@@ -1,0 +1,63 @@
+--- a/Test_BlockValidator.cpp
++++ b/Test_BlockValidator.cpp
+@@ -14,6 +14,7 @@
+ #include <primitives/block.h>
+ #include <script/standard.h>
+ #include <undo.h>
++#include "pegin_helper.h"
+ 
+ #include <test_framework/Miner.h>
+ #include <test_framework/TestMWEB.h>
+@@ -69,7 +70,11 @@
+ BOOST_AUTO_TEST_CASE(ConnectBlock_RevalidatesDiskBody)
+ {
+     auto consensus = Params().GetConsensus();
+-    consensus.vDeployments[Consensus::DEPLOYMENT_MWEB].nStartTime = Consensus::BIP9Deployment::ALWAYS_ACTIVE;
++    consensus.mweb_activation_height = 0;
++
++    // Local test scenario only: retain the L feature transition schedule.
++    consensus.mweb_pegout_feature_activation_height = 3'154'440;
++    consensus.mweb_extradata_feature_activation_height = 3'172'640;
+ 
+     // Exercise revalidation before the new mainnet feature activation height.
+     const int height = 3'172'639;
+@@ -85,7 +90,10 @@
+     auto prior_view = std::make_shared<mw::CoinsViewCache>(db_view);
+     prior_view->ApplyBlock(prior, false);
+ 
++    CBlockIndex ancestor;
++    ancestor.nHeight = height - 2;
+     CBlockIndex previous;
++    previous.pprev = &ancestor;
+     previous.nHeight = height - 1;
+     previous.hogex_hash = uint256S("01");
+     previous.mweb_header = prior->GetHeader();
+@@ -192,7 +200,7 @@
+ 
+     const auto check_connection = [&](const CBlock& block, const bool expected_valid) {
+         // A disk reload must not inherit acceptance of an earlier body.
+-        CDataStream disk(SER_DISK, PROTOCOL_VERSION);
++        CDataStream disk(SER_DISK, PROTOCOL_VERSION | SERIALIZE_MWEB_FORMAT);
+         disk << block;
+         CBlock reloaded;
+         disk >> reloaded;
+@@ -233,7 +241,7 @@
+ BOOST_AUTO_TEST_CASE(ContextualCheckBlock_KernelSerializationCollisionIsMutated)
+ {
+     auto consensus = Params().GetConsensus();
+-    consensus.vDeployments[Consensus::DEPLOYMENT_MWEB].nStartTime = Consensus::BIP9Deployment::ALWAYS_ACTIVE;
++    consensus.mweb_activation_height = 0;
+ 
+     const int height = 3'172'640;
+     consensus.mweb_pegout_feature_activation_height = height;
+@@ -308,7 +316,10 @@
+         {test::Tx(valid_tx, {output})}
+     ).GetBlock();
+ 
++    CBlockIndex ancestor;
++    ancestor.nHeight = height - 2;
+     CBlockIndex previous;
++    previous.pprev = &ancestor;
+     previous.nHeight = height - 1;
+     previous.hogex_hash = uint256S("01");
+     previous.mweb_header = prior->GetHeader();

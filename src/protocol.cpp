@@ -9,6 +9,7 @@
 #include <util/system.h>
 
 static std::atomic<bool> g_initial_block_download_completed(false);
+static std::atomic<bool> g_mweb_services_required(false);
 
 namespace NetMsgType {
 const char *VERSION="version";
@@ -136,11 +137,14 @@ bool CMessageHeader::IsCommandValid() const
 
 
 ServiceFlags GetDesirableServiceFlags(ServiceFlags services) {
+    const auto extension = g_mweb_services_required.load() ? NODE_MWEB : NODE_NONE;
     if ((services & NODE_NETWORK_LIMITED) && g_initial_block_download_completed) {
-        return ServiceFlags(NODE_NETWORK_LIMITED | NODE_WITNESS);
+        return ServiceFlags(NODE_NETWORK_LIMITED | NODE_WITNESS | extension);
     }
-    return ServiceFlags(NODE_NETWORK | NODE_WITNESS);
+    return ServiceFlags(NODE_NETWORK | NODE_WITNESS | extension);
 }
+
+void SetServiceFlagsMWEBActive(bool state) { g_mweb_services_required = state; }
 
 void SetServiceFlagsIBDCache(bool state) {
     g_initial_block_download_completed = state;
@@ -162,6 +166,7 @@ bool operator<(const CInv& a, const CInv& b)
 std::string CInv::GetCommand() const
 {
     std::string cmd;
+    if (type & MSG_MWEB_FLAG) cmd.append("mweb-");
     if (type & MSG_WITNESS_FLAG)
         cmd.append("witness-");
     int masked = type & MSG_TYPE_MASK;
@@ -201,6 +206,7 @@ static std::string serviceFlagToStr(size_t bit)
 {
     const uint64_t service_flag = 1ULL << bit;
     switch ((ServiceFlags)service_flag) {
+    case NODE_MWEB: return "MWEB";
     case NODE_NONE: abort();  // impossible
     case NODE_NETWORK:         return "NETWORK";
     case NODE_GETUTXO:         return "GETUTXO";

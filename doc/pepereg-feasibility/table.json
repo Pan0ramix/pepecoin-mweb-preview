@@ -1,0 +1,553 @@
+{
+  "status": "BLOCKED_PARAMETER_ONLY",
+  "R_consensus_declared_fields": [
+    "hashGenesisBlock",
+    "nSubsidyHalvingInterval",
+    "nMajorityEnforceBlockUpgrade",
+    "nMajorityRejectBlockOutdated",
+    "nMajorityWindow",
+    "BIP34Height",
+    "BIP34Hash",
+    "BIP65Height",
+    "BIP66Height",
+    "nRuleChangeActivationThreshold",
+    "nMinerConfirmationWindow",
+    "vDeployments",
+    "nCoinbaseMaturity",
+    "powLimit",
+    "fPowAllowMinDifficultyBlocks",
+    "fPowNoRetargeting",
+    "nPowTargetSpacing",
+    "nPowTargetTimespan",
+    "fDigishieldDifficultyCalculation",
+    "fPowAllowDigishieldMinDifficultyBlocks",
+    "fSimplifiedRewards",
+    "nMinimumChainWork",
+    "defaultAssumeValid",
+    "nAuxpowChainId",
+    "fStrictChainId",
+    "fAllowLegacyBlocks",
+    "nHeightEffective",
+    "pLeft",
+    "pRight"
+  ],
+  "covered_fields": [
+    "BIP34Hash",
+    "BIP34Height",
+    "BIP65Height",
+    "BIP66Height",
+    "defaultAssumeValid",
+    "fAllowLegacyBlocks",
+    "fDigishieldDifficultyCalculation",
+    "fPowAllowDigishieldMinDifficultyBlocks",
+    "fPowAllowMinDifficultyBlocks",
+    "fPowNoRetargeting",
+    "fSimplifiedRewards",
+    "fStrictChainId",
+    "hashGenesisBlock",
+    "nAuxpowChainId",
+    "nCoinbaseMaturity",
+    "nHeightEffective",
+    "nMajorityEnforceBlockUpgrade",
+    "nMajorityRejectBlockOutdated",
+    "nMajorityWindow",
+    "nMinerConfirmationWindow",
+    "nMinimumChainWork",
+    "nPowTargetSpacing",
+    "nPowTargetTimespan",
+    "nRuleChangeActivationThreshold",
+    "nSubsidyHalvingInterval",
+    "pLeft",
+    "pRight",
+    "powLimit",
+    "vDeployments"
+  ],
+  "rows": [
+    {
+      "field": "hashGenesisBlock",
+      "R_eras": {
+        "consensus": "genesis.GetHash()",
+        "digishieldConsensus": "consensus.hashGenesisBlock",
+        "auxpowConsensus": "consensus.hashGenesisBlock"
+      },
+      "D21_capability": "same-name field available; behavior not qualified",
+      "pepereg_runtime": "NOT_CREATED"
+    },
+    {
+      "field": "nSubsidyHalvingInterval",
+      "R_eras": {
+        "consensus": "150",
+        "digishieldConsensus": "150",
+        "auxpowConsensus": "150"
+      },
+      "D21_capability": "same-name field available; behavior not qualified",
+      "pepereg_runtime": "NOT_CREATED"
+    },
+    {
+      "field": "nMajorityEnforceBlockUpgrade",
+      "R_eras": {
+        "consensus": "750",
+        "digishieldConsensus": "750",
+        "auxpowConsensus": "750"
+      },
+      "D21_capability": "no same-name field in D21",
+      "pepereg_runtime": "NOT_CREATED"
+    },
+    {
+      "field": "nMajorityRejectBlockOutdated",
+      "R_eras": {
+        "consensus": "950",
+        "digishieldConsensus": "950",
+        "auxpowConsensus": "950"
+      },
+      "D21_capability": "no same-name field in D21",
+      "pepereg_runtime": "NOT_CREATED"
+    },
+    {
+      "field": "nMajorityWindow",
+      "R_eras": {
+        "consensus": "1000",
+        "digishieldConsensus": "1000",
+        "auxpowConsensus": "1000"
+      },
+      "D21_capability": "no same-name field in D21",
+      "pepereg_runtime": "NOT_CREATED"
+    },
+    {
+      "field": "BIP34Height",
+      "R_eras": {
+        "consensus": "100000000",
+        "digishieldConsensus": "100000000",
+        "auxpowConsensus": "100000000"
+      },
+      "D21_capability": "same-name field available; behavior not qualified",
+      "pepereg_runtime": "NOT_CREATED"
+    },
+    {
+      "field": "BIP34Hash",
+      "R_eras": {
+        "consensus": "uint256()",
+        "digishieldConsensus": "uint256()",
+        "auxpowConsensus": "uint256()"
+      },
+      "D21_capability": "same-name field available; behavior not qualified",
+      "pepereg_runtime": "NOT_CREATED"
+    },
+    {
+      "field": "BIP65Height",
+      "R_eras": {
+        "consensus": "1351",
+        "digishieldConsensus": "1351",
+        "auxpowConsensus": "1351"
+      },
+      "D21_capability": "same-name field available; behavior not qualified",
+      "pepereg_runtime": "NOT_CREATED"
+    },
+    {
+      "field": "BIP66Height",
+      "R_eras": {
+        "consensus": "1251",
+        "digishieldConsensus": "1251",
+        "auxpowConsensus": "1251"
+      },
+      "D21_capability": "same-name field available; behavior not qualified",
+      "pepereg_runtime": "NOT_CREATED"
+    },
+    {
+      "field": "nRuleChangeActivationThreshold",
+      "R_eras": {
+        "consensus": "540",
+        "digishieldConsensus": "540",
+        "auxpowConsensus": "540"
+      },
+      "D21_capability": "same-name field available; behavior not qualified",
+      "pepereg_runtime": "NOT_CREATED"
+    },
+    {
+      "field": "nMinerConfirmationWindow",
+      "R_eras": {
+        "consensus": "720",
+        "digishieldConsensus": "720",
+        "auxpowConsensus": "720"
+      },
+      "D21_capability": "same-name field available; behavior not qualified",
+      "pepereg_runtime": "NOT_CREATED"
+    },
+    {
+      "field": "vDeployments[Consensus::DEPLOYMENT_CSV].bit",
+      "R_eras": {
+        "consensus": "0",
+        "digishieldConsensus": "0",
+        "auxpowConsensus": "0"
+      },
+      "D21_capability": "representation gap: deployment absent; D21 uses CSVHeight/SegwitHeight; reachability must be assessed",
+      "pepereg_runtime": "NOT_CREATED"
+    },
+    {
+      "field": "vDeployments[Consensus::DEPLOYMENT_CSV].nStartTime",
+      "R_eras": {
+        "consensus": "0",
+        "digishieldConsensus": "0",
+        "auxpowConsensus": "0"
+      },
+      "D21_capability": "representation gap: deployment absent; D21 uses CSVHeight/SegwitHeight; reachability must be assessed",
+      "pepereg_runtime": "NOT_CREATED"
+    },
+    {
+      "field": "vDeployments[Consensus::DEPLOYMENT_CSV].nTimeout",
+      "R_eras": {
+        "consensus": "999999999999ULL",
+        "digishieldConsensus": "999999999999ULL",
+        "auxpowConsensus": "999999999999ULL"
+      },
+      "D21_capability": "representation gap: deployment absent; D21 uses CSVHeight/SegwitHeight; reachability must be assessed",
+      "pepereg_runtime": "NOT_CREATED"
+    },
+    {
+      "field": "vDeployments[Consensus::DEPLOYMENT_SEGWIT].bit",
+      "R_eras": {
+        "consensus": "1",
+        "digishieldConsensus": "1",
+        "auxpowConsensus": "1"
+      },
+      "D21_capability": "representation gap: deployment absent; D21 uses CSVHeight/SegwitHeight; reachability must be assessed",
+      "pepereg_runtime": "NOT_CREATED"
+    },
+    {
+      "field": "vDeployments[Consensus::DEPLOYMENT_SEGWIT].nStartTime",
+      "R_eras": {
+        "consensus": "0",
+        "digishieldConsensus": "0",
+        "auxpowConsensus": "0"
+      },
+      "D21_capability": "representation gap: deployment absent; D21 uses CSVHeight/SegwitHeight; reachability must be assessed",
+      "pepereg_runtime": "NOT_CREATED"
+    },
+    {
+      "field": "vDeployments[Consensus::DEPLOYMENT_SEGWIT].nTimeout",
+      "R_eras": {
+        "consensus": "999999999999ULL",
+        "digishieldConsensus": "999999999999ULL",
+        "auxpowConsensus": "999999999999ULL"
+      },
+      "D21_capability": "representation gap: deployment absent; D21 uses CSVHeight/SegwitHeight; reachability must be assessed",
+      "pepereg_runtime": "NOT_CREATED"
+    },
+    {
+      "field": "vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].bit",
+      "R_eras": {
+        "consensus": "28",
+        "digishieldConsensus": "28",
+        "auxpowConsensus": "28"
+      },
+      "D21_capability": "same-name field available; behavior not qualified",
+      "pepereg_runtime": "NOT_CREATED"
+    },
+    {
+      "field": "vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].nStartTime",
+      "R_eras": {
+        "consensus": "0",
+        "digishieldConsensus": "0",
+        "auxpowConsensus": "0"
+      },
+      "D21_capability": "same-name field available; behavior not qualified",
+      "pepereg_runtime": "NOT_CREATED"
+    },
+    {
+      "field": "vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].nTimeout",
+      "R_eras": {
+        "consensus": "999999999999ULL",
+        "digishieldConsensus": "999999999999ULL",
+        "auxpowConsensus": "999999999999ULL"
+      },
+      "D21_capability": "same-name field available; behavior not qualified",
+      "pepereg_runtime": "NOT_CREATED"
+    },
+    {
+      "field": "nCoinbaseMaturity",
+      "R_eras": {
+        "consensus": "60",
+        "digishieldConsensus": "60",
+        "auxpowConsensus": "60"
+      },
+      "D21_capability": "BLOCKER: field exists but actual tx input checker ignores it; only 30/240",
+      "pepereg_runtime": "NOT_CREATED"
+    },
+    {
+      "field": "powLimit",
+      "R_eras": {
+        "consensus": "uint256S(\"0x7fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\")",
+        "digishieldConsensus": "uint256S(\"0x7fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\")",
+        "auxpowConsensus": "uint256S(\"0x7fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\")"
+      },
+      "D21_capability": "same-name field available; behavior not qualified",
+      "pepereg_runtime": "NOT_CREATED"
+    },
+    {
+      "field": "fPowAllowMinDifficultyBlocks",
+      "R_eras": {
+        "consensus": "true",
+        "digishieldConsensus": "true",
+        "auxpowConsensus": "true"
+      },
+      "D21_capability": "same-name field available; behavior not qualified",
+      "pepereg_runtime": "NOT_CREATED"
+    },
+    {
+      "field": "fPowNoRetargeting",
+      "R_eras": {
+        "consensus": "true",
+        "digishieldConsensus": "true",
+        "auxpowConsensus": "true"
+      },
+      "D21_capability": "same-name field available; behavior not qualified",
+      "pepereg_runtime": "NOT_CREATED"
+    },
+    {
+      "field": "nPowTargetSpacing",
+      "R_eras": {
+        "consensus": "1",
+        "digishieldConsensus": "1",
+        "auxpowConsensus": "1"
+      },
+      "D21_capability": "same-name field available; behavior not qualified",
+      "pepereg_runtime": "NOT_CREATED"
+    },
+    {
+      "field": "nPowTargetTimespan",
+      "R_eras": {
+        "consensus": "4 * 60 * 60",
+        "digishieldConsensus": "1",
+        "auxpowConsensus": "1"
+      },
+      "D21_capability": "same-name field available; behavior not qualified",
+      "pepereg_runtime": "NOT_CREATED"
+    },
+    {
+      "field": "fDigishieldDifficultyCalculation",
+      "R_eras": {
+        "consensus": "false",
+        "digishieldConsensus": "true",
+        "auxpowConsensus": "true"
+      },
+      "D21_capability": "same-name field available; behavior not qualified",
+      "pepereg_runtime": "NOT_CREATED"
+    },
+    {
+      "field": "fPowAllowDigishieldMinDifficultyBlocks",
+      "R_eras": {
+        "consensus": "not explicitly assigned in this constructor",
+        "digishieldConsensus": "not explicitly assigned in this constructor",
+        "auxpowConsensus": "not explicitly assigned in this constructor"
+      },
+      "D21_capability": "no same-name field in D21",
+      "pepereg_runtime": "NOT_CREATED"
+    },
+    {
+      "field": "fSimplifiedRewards",
+      "R_eras": {
+        "consensus": "true",
+        "digishieldConsensus": "true",
+        "auxpowConsensus": "true"
+      },
+      "D21_capability": "same-name field available; behavior not qualified",
+      "pepereg_runtime": "NOT_CREATED"
+    },
+    {
+      "field": "nMinimumChainWork",
+      "R_eras": {
+        "consensus": "uint256S(\"0x00\")",
+        "digishieldConsensus": "uint256S(\"0x00\")",
+        "auxpowConsensus": "uint256S(\"0x00\")"
+      },
+      "D21_capability": "same-name field available; behavior not qualified",
+      "pepereg_runtime": "NOT_CREATED"
+    },
+    {
+      "field": "defaultAssumeValid",
+      "R_eras": {
+        "consensus": "uint256S(\"0x00\")",
+        "digishieldConsensus": "uint256S(\"0x00\")",
+        "auxpowConsensus": "uint256S(\"0x00\")"
+      },
+      "D21_capability": "same-name field available; behavior not qualified",
+      "pepereg_runtime": "NOT_CREATED"
+    },
+    {
+      "field": "nAuxpowChainId",
+      "R_eras": {
+        "consensus": "0x003f",
+        "digishieldConsensus": "0x003f",
+        "auxpowConsensus": "0x003f"
+      },
+      "D21_capability": "same-name field available; behavior not qualified",
+      "pepereg_runtime": "NOT_CREATED"
+    },
+    {
+      "field": "fStrictChainId",
+      "R_eras": {
+        "consensus": "true",
+        "digishieldConsensus": "true",
+        "auxpowConsensus": "true"
+      },
+      "D21_capability": "same-name field available; behavior not qualified",
+      "pepereg_runtime": "NOT_CREATED"
+    },
+    {
+      "field": "fAllowLegacyBlocks",
+      "R_eras": {
+        "consensus": "true",
+        "digishieldConsensus": "true",
+        "auxpowConsensus": "false"
+      },
+      "D21_capability": "same-name field available; behavior not qualified",
+      "pepereg_runtime": "NOT_CREATED"
+    },
+    {
+      "field": "nHeightEffective",
+      "R_eras": {
+        "consensus": "not explicitly assigned in this constructor",
+        "digishieldConsensus": "10",
+        "auxpowConsensus": "20"
+      },
+      "D21_capability": "same-name field available; behavior not qualified",
+      "pepereg_runtime": "NOT_CREATED"
+    },
+    {
+      "field": "pLeft",
+      "R_eras": {
+        "consensus": "not explicitly assigned in this constructor",
+        "digishieldConsensus": "&consensus",
+        "auxpowConsensus": "not explicitly assigned in this constructor"
+      },
+      "D21_capability": "no same-name field in D21",
+      "pepereg_runtime": "NOT_CREATED"
+    },
+    {
+      "field": "pRight",
+      "R_eras": {
+        "consensus": "not explicitly assigned in this constructor",
+        "digishieldConsensus": "&auxpowConsensus",
+        "auxpowConsensus": "not explicitly assigned in this constructor"
+      },
+      "D21_capability": "no same-name field in D21",
+      "pepereg_runtime": "NOT_CREATED"
+    }
+  ],
+  "network_source_expressions": [
+    "pchMessageStart[0] = 0xfa;",
+    "pchMessageStart[1] = 0xbf;",
+    "pchMessageStart[2] = 0xb5;",
+    "pchMessageStart[3] = 0xda;",
+    "nDefaultPort = 18444;",
+    "genesis = CreateGenesisBlock(1296688602, 0, 0x207fffff, 1, 88 * COIN);",
+    "assert(consensus.hashGenesisBlock == uint256S(\"0x770975b0f98319520694563de107ff94fd501c0d1c16f3a405868faf36b51c28\"));",
+    "assert(genesis.hashMerkleRoot == uint256S(\"0xd22a1ba59a39cbd5904624933efb822c8baa121f97060c4cc9ea2f00a4bc6512\"));",
+    "vFixedSeeds.clear();",
+    "vSeeds.clear();",
+    "fMiningRequiresPeers = false;",
+    "fRequireStandard = false;",
+    "fMineBlocksOnDemand = true;",
+    "base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1,111);",
+    "base58Prefixes[SCRIPT_ADDRESS] = std::vector<unsigned char>(1,196);",
+    "base58Prefixes[SECRET_KEY] =     std::vector<unsigned char>(1,239);",
+    "base58Prefixes[EXT_PUBLIC_KEY] = boost::assign::list_of(0x04)(0x35)(0x87)(0xCF).convert_to_container<std::vector<unsigned char> >();",
+    "base58Prefixes[EXT_SECRET_KEY] = boost::assign::list_of(0x04)(0x35)(0x83)(0x94).convert_to_container<std::vector<unsigned char> >();"
+  ],
+  "maturity": {
+    "method": "static exhaustive branch-range proof from actual source expression; not an execution of CheckTxInputs",
+    "expression": "params.fShortEarlyCoinbase && coin.nHeight < params.nCoinbaseMaturitySwitch\n                ? COINBASE_MATURITY_OLD\n                : COINBASE_MATURITY",
+    "parameter_reads": [
+      "fShortEarlyCoinbase",
+      "nCoinbaseMaturitySwitch"
+    ],
+    "constants": {
+      "COINBASE_MATURITY": 240,
+      "COINBASE_MATURITY_OLD": 30
+    },
+    "R_required": 60,
+    "possible_D21_values": [
+      30,
+      240
+    ],
+    "parameter_only_possible": false,
+    "truth_table": [
+      {
+        "depth": 29,
+        "R": false,
+        "D21_early": false,
+        "D21_late": false
+      },
+      {
+        "depth": 30,
+        "R": false,
+        "D21_early": true,
+        "D21_late": false
+      },
+      {
+        "depth": 59,
+        "R": false,
+        "D21_early": true,
+        "D21_late": false
+      },
+      {
+        "depth": 60,
+        "R": true,
+        "D21_early": true,
+        "D21_late": false
+      },
+      {
+        "depth": 61,
+        "R": true,
+        "D21_early": true,
+        "D21_late": false
+      },
+      {
+        "depth": 239,
+        "R": true,
+        "D21_early": true,
+        "D21_late": false
+      },
+      {
+        "depth": 240,
+        "R": true,
+        "D21_early": true,
+        "D21_late": true
+      }
+    ],
+    "sources": [
+      {
+        "path": "src/consensus/consensus.h",
+        "sha256": "5052a725ea4e7649a0335901c81902faaa8195bec81b70782ad13eb5954ef4f7"
+      },
+      {
+        "path": "src/consensus/tx_verify.cpp",
+        "sha256": "686f8fda384bc1f2e1d1f511741936a08965759e3fd5e0cfb82b006cf5d2642e"
+      },
+      {
+        "path": "pepecoin-v1.1.0/src/validation.cpp",
+        "sha256": "4e35cb37518a026533116d693d031129ac73fca9d3160b48f221175cdee87064"
+      }
+    ]
+  },
+  "source_provenance": [
+    {
+      "path": "pepecoin-v1.1.0/src/chainparams.cpp",
+      "sha256": "16755a011a0c8e1f74bff2ec5a08f2bec07ca319aacc8a8be34353397d3db246"
+    },
+    {
+      "path": "pepecoin-v1.1.0/src/consensus/params.h",
+      "sha256": "f1d1553c3f0215d5d923a7c1872fa682fc925abb08347596fcd7e9eb9f06763f"
+    },
+    {
+      "path": "src/consensus/params.h",
+      "sha256": "1e2fe55bd8ed85600132e588b905d25b91fa4b9d57ee917e499207519407fc91"
+    }
+  ],
+  "limitations": [
+    "Source expressions and era copies, not a runtime table for a created pepereg network",
+    "Unassigned fields not asserted to have any runtime value",
+    "BIP9/height representation gap alone is not evidence that a valid R chain can activate CSV/Segwit; strict chain ID interaction must be considered",
+    "No network registered, build, cross-feed, P2P or T8 qualification"
+  ]
+}

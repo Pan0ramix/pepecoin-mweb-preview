@@ -55,7 +55,7 @@ TIME_GENESIS_BLOCK = 1296688602
 # From BIP141
 WITNESS_COMMITMENT_HEADER = b"\xaa\x21\xa9\xed"
 
-NORMAL_GBT_REQUEST_PARAMS = {"rules": ["segwit"]}
+NORMAL_GBT_REQUEST_PARAMS = {"rules": ["mweb", "segwit"]}
 
 
 def create_block(hashprev=None, coinbase=None, ntime=None, *, version=None, tmpl=None, txlist=None):
@@ -64,7 +64,8 @@ def create_block(hashprev=None, coinbase=None, ntime=None, *, version=None, tmpl
     if tmpl is None:
         tmpl = {}
     if version:
-        block.set_base_version(version)
+        # pepereg carries the chain ID in the high bits, so a version-bits value maps to base version 4
+        block.set_base_version(version if version < 0x100 else 4)
     elif tmpl.get('version'):
         block.nVersion = tmpl.get('version')
     else:

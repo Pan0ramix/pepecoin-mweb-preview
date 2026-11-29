@@ -1,0 +1,14 @@
+{
+  "reference_pin": "ec1b6489a900d09cf5991e220dce089c77a232a2",
+  "original_sha256": "9c2575be64e69b67a2a2ea378e039afa5e5a5d0c90c7772921495c7802d1d274",
+  "patched_sha256": "dd4b58d9edb4226e33d2f325f7a5a3d1c91b3cac0f22c9a74e26ac1031674d13",
+  "patch_sha256": "00ad9060e298a65f218b679de417c18c7c85269d6df8ba9241a805574a3cc8de",
+  "helper_body_sha256": "31f415f8f14f94e7175a43b2bfb82631e98384c14050a38b7b7388a01218c1d0",
+  "assertions_changed": false,
+  "counts": {
+    "literal": 8,
+    "patched": 9,
+    "replaced": 1
+  },
+  "authorization": "review37 category-limited fixture adaptation"
+}

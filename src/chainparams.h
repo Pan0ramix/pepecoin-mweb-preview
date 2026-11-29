@@ -63,6 +63,11 @@ public:
     };
 
     const Consensus::Params& GetConsensus() const { return consensus; }
+    const Consensus::Params& GetConsensus(int height) const {
+        auto era = m_consensus_eras.upper_bound(height);
+        if (era == m_consensus_eras.begin()) return consensus;
+        return (--era)->second;
+    }
     const CMessageHeader::MessageStartChars& MessageStart() const { return pchMessageStart; }
     int GetDefaultPort() const { return nDefaultPort; }
 
@@ -73,6 +78,8 @@ public:
     bool RequireStandard() const { return fRequireStandard; }
     /** If this chain is exclusively used for testing */
     bool IsTestChain() const { return m_is_test_chain; }
+    /** Networks that carry MWEB data on the wire and in RPC (pepereg and pepetest). */
+    bool IsMWEBNetwork() const { return m_mweb_network; }
     /** If this chain allows time to be mocked */
     bool IsMockableChain() const { return m_is_mockable_chain; }
     uint64_t PruneAfterHeight() const { return nPruneAfterHeight; }
@@ -88,6 +95,7 @@ public:
     const std::vector<std::string>& DNSSeeds() const { return vSeeds; }
     const std::vector<unsigned char>& Base58Prefix(Base58Type type) const { return base58Prefixes[type]; }
     const std::string& Bech32HRP() const { return bech32_hrp; }
+    const std::string& MWEB_HRP() const { return mweb_hrp; }
     const std::vector<SeedSpec6>& FixedSeeds() const { return vFixedSeeds; }
     const CCheckpointData& Checkpoints() const { return checkpointData; }
     const ChainTxData& TxData() const { return chainTxData; }
@@ -95,6 +103,7 @@ protected:
     CChainParams() {}
 
     Consensus::Params consensus;
+    std::map<int, Consensus::Params> m_consensus_eras;
     CMessageHeader::MessageStartChars pchMessageStart;
     int nDefaultPort;
     uint64_t nPruneAfterHeight;
@@ -103,12 +112,14 @@ protected:
     std::vector<std::string> vSeeds;
     std::vector<unsigned char> base58Prefixes[MAX_BASE58_TYPES];
     std::string bech32_hrp;
+    std::string mweb_hrp;
     std::string strNetworkID;
     CBlock genesis;
     std::vector<SeedSpec6> vFixedSeeds;
     bool fDefaultConsistencyChecks;
     bool fRequireStandard;
     bool m_is_test_chain;
+    bool m_mweb_network{false};
     bool m_is_mockable_chain;
     CCheckpointData checkpointData;
     ChainTxData chainTxData;
@@ -126,6 +137,7 @@ std::unique_ptr<const CChainParams> CreateChainParams(const ArgsManager& args, c
  * startup, except for unit tests.
  */
 const CChainParams &Params();
+void CheckPepecoinConsensusFlags(const Consensus::Params& params);
 
 /**
  * Sets the params returned by Params() to those for the given chain name.

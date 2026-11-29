@@ -1,0 +1,11 @@
+{
+  "L_pin": "ec1b6489a900d09cf5991e220dce089c77a232a2",
+  "mempool_cases": 7,
+  "mempool_case_bodies_literal": true,
+  "mempool_body_sha256": "7555c396696a42186fd6250ad677f4d8acb7d462d74f0cab4aa42ec0627d530a",
+  "additional_cases": [
+    "mweb_fee_saturation",
+    "script_mweb_pegin"
+  ],
+  "source_sha256": "f5f94447f6e05c0e6a3cb5b8cf682391994bfa2a0f1f582273f2a6ecda714ea4"
+}

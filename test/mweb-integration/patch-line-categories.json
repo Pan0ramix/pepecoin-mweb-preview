@@ -1,0 +1,317 @@
+[
+  {
+    "patch_line": 1,
+    "text": "--- a/Test_BlockValidator.cpp",
+    "category": "diff metadata"
+  },
+  {
+    "patch_line": 2,
+    "text": "+++ b/Test_BlockValidator.cpp",
+    "category": "diff metadata"
+  },
+  {
+    "patch_line": 3,
+    "text": "@@ -14,6 +14,7 @@",
+    "category": "diff metadata"
+  },
+  {
+    "patch_line": 4,
+    "text": " #include <primitives/block.h>",
+    "category": "unchanged context"
+  },
+  {
+    "patch_line": 5,
+    "text": " #include <script/standard.h>",
+    "category": "unchanged context"
+  },
+  {
+    "patch_line": 6,
+    "text": " #include <undo.h>",
+    "category": "unchanged context"
+  },
+  {
+    "patch_line": 7,
+    "text": "+#include \"pegin_helper.h\"",
+    "category": "fixture index and block construction"
+  },
+  {
+    "patch_line": 8,
+    "text": " ",
+    "category": "unchanged context"
+  },
+  {
+    "patch_line": 9,
+    "text": " #include <test_framework/Miner.h>",
+    "category": "unchanged context"
+  },
+  {
+    "patch_line": 10,
+    "text": " #include <test_framework/TestMWEB.h>",
+    "category": "unchanged context"
+  },
+  {
+    "patch_line": 11,
+    "text": "@@ -69,7 +70,11 @@",
+    "category": "diff metadata"
+  },
+  {
+    "patch_line": 12,
+    "text": " BOOST_AUTO_TEST_CASE(ConnectBlock_RevalidatesDiskBody)",
+    "category": "unchanged context"
+  },
+  {
+    "patch_line": 13,
+    "text": " {",
+    "category": "unchanged context"
+  },
+  {
+    "patch_line": 14,
+    "text": "     auto consensus = Params().GetConsensus();",
+    "category": "unchanged context"
+  },
+  {
+    "patch_line": 15,
+    "text": "-    consensus.vDeployments[Consensus::DEPLOYMENT_MWEB].nStartTime = Consensus::BIP9Deployment::ALWAYS_ACTIVE;",
+    "category": "local consensus activation and feature schedule"
+  },
+  {
+    "patch_line": 16,
+    "text": "+    consensus.mweb_activation_height = 0;",
+    "category": "local consensus activation and feature schedule"
+  },
+  {
+    "patch_line": 17,
+    "text": "+",
+    "category": "formatting only"
+  },
+  {
+    "patch_line": 18,
+    "text": "+    // Local test scenario only: retain the L feature transition schedule.",
+    "category": "local consensus activation and feature schedule"
+  },
+  {
+    "patch_line": 19,
+    "text": "+    consensus.mweb_pegout_feature_activation_height = 3'154'440;",
+    "category": "local consensus activation and feature schedule"
+  },
+  {
+    "patch_line": 20,
+    "text": "+    consensus.mweb_extradata_feature_activation_height = 3'172'640;",
+    "category": "local consensus activation and feature schedule"
+  },
+  {
+    "patch_line": 21,
+    "text": " ",
+    "category": "unchanged context"
+  },
+  {
+    "patch_line": 22,
+    "text": "     // Exercise revalidation before the new mainnet feature activation height.",
+    "category": "unchanged context"
+  },
+  {
+    "patch_line": 23,
+    "text": "     const int height = 3'172'639;",
+    "category": "unchanged context"
+  },
+  {
+    "patch_line": 24,
+    "text": "@@ -85,7 +90,10 @@",
+    "category": "diff metadata"
+  },
+  {
+    "patch_line": 25,
+    "text": "     auto prior_view = std::make_shared<mw::CoinsViewCache>(db_view);",
+    "category": "unchanged context"
+  },
+  {
+    "patch_line": 26,
+    "text": "     prior_view->ApplyBlock(prior, false);",
+    "category": "unchanged context"
+  },
+  {
+    "patch_line": 27,
+    "text": " ",
+    "category": "unchanged context"
+  },
+  {
+    "patch_line": 28,
+    "text": "+    CBlockIndex ancestor;",
+    "category": "fixture index and block construction"
+  },
+  {
+    "patch_line": 29,
+    "text": "+    ancestor.nHeight = height - 2;",
+    "category": "fixture index and block construction"
+  },
+  {
+    "patch_line": 30,
+    "text": "     CBlockIndex previous;",
+    "category": "unchanged context"
+  },
+  {
+    "patch_line": 31,
+    "text": "+    previous.pprev = &ancestor;",
+    "category": "fixture index and block construction"
+  },
+  {
+    "patch_line": 32,
+    "text": "     previous.nHeight = height - 1;",
+    "category": "unchanged context"
+  },
+  {
+    "patch_line": 33,
+    "text": "     previous.hogex_hash = uint256S(\"01\");",
+    "category": "unchanged context"
+  },
+  {
+    "patch_line": 34,
+    "text": "     previous.mweb_header = prior->GetHeader();",
+    "category": "unchanged context"
+  },
+  {
+    "patch_line": 35,
+    "text": "@@ -192,7 +200,7 @@",
+    "category": "diff metadata"
+  },
+  {
+    "patch_line": 36,
+    "text": " ",
+    "category": "unchanged context"
+  },
+  {
+    "patch_line": 37,
+    "text": "     const auto check_connection = [&](const CBlock& block, const bool expected_valid) {",
+    "category": "unchanged context"
+  },
+  {
+    "patch_line": 38,
+    "text": "         // A disk reload must not inherit acceptance of an earlier body.",
+    "category": "unchanged context"
+  },
+  {
+    "patch_line": 39,
+    "text": "-        CDataStream disk(SER_DISK, PROTOCOL_VERSION);",
+    "category": "serialization opt-in"
+  },
+  {
+    "patch_line": 40,
+    "text": "+        CDataStream disk(SER_DISK, PROTOCOL_VERSION | SERIALIZE_MWEB_FORMAT);",
+    "category": "serialization opt-in"
+  },
+  {
+    "patch_line": 41,
+    "text": "         disk << block;",
+    "category": "unchanged context"
+  },
+  {
+    "patch_line": 42,
+    "text": "         CBlock reloaded;",
+    "category": "unchanged context"
+  },
+  {
+    "patch_line": 43,
+    "text": "         disk >> reloaded;",
+    "category": "unchanged context"
+  },
+  {
+    "patch_line": 44,
+    "text": "@@ -233,7 +241,7 @@",
+    "category": "diff metadata"
+  },
+  {
+    "patch_line": 45,
+    "text": " BOOST_AUTO_TEST_CASE(ContextualCheckBlock_KernelSerializationCollisionIsMutated)",
+    "category": "unchanged context"
+  },
+  {
+    "patch_line": 46,
+    "text": " {",
+    "category": "unchanged context"
+  },
+  {
+    "patch_line": 47,
+    "text": "     auto consensus = Params().GetConsensus();",
+    "category": "unchanged context"
+  },
+  {
+    "patch_line": 48,
+    "text": "-    consensus.vDeployments[Consensus::DEPLOYMENT_MWEB].nStartTime = Consensus::BIP9Deployment::ALWAYS_ACTIVE;",
+    "category": "local consensus activation and feature schedule"
+  },
+  {
+    "patch_line": 49,
+    "text": "+    consensus.mweb_activation_height = 0;",
+    "category": "local consensus activation and feature schedule"
+  },
+  {
+    "patch_line": 50,
+    "text": " ",
+    "category": "unchanged context"
+  },
+  {
+    "patch_line": 51,
+    "text": "     const int height = 3'172'640;",
+    "category": "unchanged context"
+  },
+  {
+    "patch_line": 52,
+    "text": "     consensus.mweb_pegout_feature_activation_height = height;",
+    "category": "unchanged context"
+  },
+  {
+    "patch_line": 53,
+    "text": "@@ -308,7 +316,10 @@",
+    "category": "diff metadata"
+  },
+  {
+    "patch_line": 54,
+    "text": "         {test::Tx(valid_tx, {output})}",
+    "category": "unchanged context"
+  },
+  {
+    "patch_line": 55,
+    "text": "     ).GetBlock();",
+    "category": "unchanged context"
+  },
+  {
+    "patch_line": 56,
+    "text": " ",
+    "category": "unchanged context"
+  },
+  {
+    "patch_line": 57,
+    "text": "+    CBlockIndex ancestor;",
+    "category": "fixture index and block construction"
+  },
+  {
+    "patch_line": 58,
+    "text": "+    ancestor.nHeight = height - 2;",
+    "category": "fixture index and block construction"
+  },
+  {
+    "patch_line": 59,
+    "text": "     CBlockIndex previous;",
+    "category": "unchanged context"
+  },
+  {
+    "patch_line": 60,
+    "text": "+    previous.pprev = &ancestor;",
+    "category": "fixture index and block construction"
+  },
+  {
+    "patch_line": 61,
+    "text": "     previous.nHeight = height - 1;",
+    "category": "unchanged context"
+  },
+  {
+    "patch_line": 62,
+    "text": "     previous.hogex_hash = uint256S(\"01\");",
+    "category": "unchanged context"
+  },
+  {
+    "patch_line": 63,
+    "text": "     previous.mweb_header = prior->GetHeader();",
+    "category": "unchanged context"
+  }
+]

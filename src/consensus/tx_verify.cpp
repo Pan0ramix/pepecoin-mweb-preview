@@ -3,6 +3,7 @@
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
 #include <consensus/tx_verify.h>
+#include <consensus/coinbase_maturity.h>
 
 #include <chainparams.h>
 #include <consensus/consensus.h>
@@ -17,6 +18,7 @@
 
 bool IsFinalTx(const CTransaction &tx, int nBlockHeight, int64_t nBlockTime)
 {
+    if (tx.mweb_tx.GetLockHeight() > nBlockHeight) return false;
     if (tx.nLockTime == 0)
         return true;
     if ((int64_t)tx.nLockTime < ((int64_t)tx.nLockTime < LOCKTIME_THRESHOLD ? (int64_t)nBlockHeight : nBlockTime))
@@ -116,6 +118,12 @@ unsigned int GetLegacySigOpCount(const CTransaction& tx)
     {
         nSigOps += txout.scriptPubKey.GetSigOpCount(false);
     }
+
+    // MWEB: Include pegout scripts
+    for (const PegOutCoin& pegout : tx.mweb_tx.GetPegOuts()) {
+        nSigOps += pegout.GetScriptPubKey().GetSigOpCount(false);
+    }
+
     return nSigOps;
 }
 
@@ -173,14 +181,20 @@ bool Consensus::CheckTxInputs(const CTransaction& tx, TxValidationState& state, 
 
         // If prev is coinbase, check that it's matured
         if (coin.IsCoinBase()) {
-            // Dogecoin: Switch maturity at depth 145,000
-            int nCoinbaseMaturity = params.fShortEarlyCoinbase && coin.nHeight < COINBASE_MATURITY_SWITCH
-                ? COINBASE_MATURITY_OLD
-                : COINBASE_MATURITY;
+            // Select maturity by the creation height of the spent coinbase.
+            int nCoinbaseMaturity = Consensus::CoinbaseMaturity(params, coin.nHeight);
             if (nSpendHeight - coin.nHeight < nCoinbaseMaturity) {
                 return state.Invalid(TxValidationResult::TX_PREMATURE_SPEND, "bad-txns-premature-spend-of-coinbase",
                     strprintf("tried to spend coinbase at depth %d", nSpendHeight - coin.nHeight));
             }
+        }
+
+        // Laboratory pegouts are restricted even though their canonical scripts
+        // remain ordinary spendable outputs for old nodes.
+        if (params.mweb_activation_height != 2147483647 && coin.IsPegout() &&
+            nSpendHeight - coin.nHeight < params.PEGOUT_MATURITY) {
+            return state.Invalid(TxValidationResult::TX_PREMATURE_SPEND, "bad-txns-premature-spend-of-pegout",
+                strprintf("tried to spend pegout output at depth %d", nSpendHeight - coin.nHeight));
         }
 
         // Check for negative or overflow input values
@@ -197,9 +211,42 @@ bool Consensus::CheckTxInputs(const CTransaction& tx, TxValidationState& state, 
     }
 
     // Tally transaction fees
-    const CAmount txfee_aux = nValueIn - value_out;
+    CAmount txfee_aux = nValueIn - value_out;
     if (!MoneyRange(txfee_aux)) {
         return state.Invalid(TxValidationResult::TX_CONSENSUS, "bad-txns-fee-outofrange");
+    }
+
+    // MWEB
+    if (tx.HasMWEBTx()) {
+        for (const Input& input : tx.mweb_tx.m_transaction->GetInputs()) {
+            Output utxo;
+            if (!inputs.GetMWEBCoin(input.GetOutputID(), utxo)) {
+                return state.Invalid(TxValidationResult::TX_CONSENSUS, "bad-txns-inputs-missing",
+                    strprintf("%s: MWEB inputs missing", __func__));
+            }
+
+            for (const uint256& frozen_output_id : params.frozen_mweb_output_ids) {
+                if (uint256(input.GetOutputID().vec()) == frozen_output_id) {
+                    return state.Invalid(TxValidationResult::TX_CONSENSUS, "bad-txns-frozen-mweb-output",
+                        strprintf("%s: spends frozen MWEB output %s", __func__, input.GetOutputID().ToHex()));
+                }
+            }
+
+            if (utxo.GetReceiverPubKey() != input.GetOutputPubKey() || utxo.GetCommitment() != input.GetCommitment()) {
+                return state.Invalid(TxValidationResult::TX_CONSENSUS, "bad-txns-input-mismatch",
+                                     strprintf("%s: MWEB input doesn't match UTXO", __func__));
+            }
+        }
+
+        const auto mweb_fee = tx.mweb_tx.GetFee();
+        if (!mweb_fee) {
+            return state.Invalid(TxValidationResult::TX_CONSENSUS, "bad-txns-mwebfee-outofrange");
+        }
+
+        if (!MoneyRange(*mweb_fee) || *mweb_fee > MAX_MONEY - txfee_aux) {
+            return state.Invalid(TxValidationResult::TX_CONSENSUS, "bad-txns-mwebfee-outofrange");
+        }
+        txfee_aux += *mweb_fee;
     }
 
     txfee = txfee_aux;
